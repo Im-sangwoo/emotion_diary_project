@@ -6,8 +6,9 @@ import torch
 app = FastAPI(title="KC-ELECTRA Emotion API")
 
 # ✅ 학습한 모델 불러오기
-tokenizer = AutoTokenizer.from_pretrained("./kc_electra_emotion_model")
-model = ElectraForSequenceClassification.from_pretrained("./kc_electra_emotion_model")
+
+tokenizer = AutoTokenizer.from_pretrained("beomi/KcELECTRA-base") 
+model = ElectraForSequenceClassification.from_pretrained("beomi/KcELECTRA-base")
 
 class TextRequest(BaseModel):
     text: str

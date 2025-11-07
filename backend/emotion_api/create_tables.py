@@ -1,6 +1,6 @@
-
-from database import engine, Base
+from emotion_api.database import engine, Base
 from models import *
 
+print("📦 PostgreSQL에 테이블 생성 중...")
 Base.metadata.create_all(bind=engine)
-print("✅ PostgreSQL 테이블이 정상 생성되었습니다!")
+print("✅ 테이블 생성 완료!")
