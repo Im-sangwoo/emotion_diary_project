@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Depends
 from sqlalchemy.orm import Session
-from emotion_api.database import get_db
-from emotion_api.models import User, Diary
+from database import get_db
+from models import User, Diary
 
 app = FastAPI(title="Emotion Diary API")
 
