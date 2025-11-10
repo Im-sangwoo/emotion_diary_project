@@ -6,8 +6,9 @@ import 'dart:async';
 import '../models/user.dart';
 
 class AuthService {
-  static const bool _isTestMode = true; // 🚨 테스트 모드 플래그
-  static const String baseUrl = 'http://localhost:8000/api'; // FastAPI 서버 주소
+  static const bool _isTestMode = true; // 🚨 테스트 모드 플래그 - Google 로그인 미구현으로 임시 사용
+  
+  static const String baseUrl = 'https://obscuredly-trypanosomic-adah.ngrok-free.dev'; // FastAPI 서버 주소 (/api 제거)
   
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: [
@@ -154,6 +155,7 @@ class AuthService {
     final token = await getToken();
     return {
       'Content-Type': 'application/json',
+      'ngrok-skip-browser-warning': 'true', // ngrok 경고 건너뛰기
       if (token != null) 'Authorization': 'Bearer $token',
     };
   }
