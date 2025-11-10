@@ -347,9 +347,88 @@ AuthService에서 `_isTestMode = false`로 변경하면:
 - 모든 API 호출에 JWT 토큰 자동 포함
 - 에러 처리 및 재인증 로직 완비
 
+## 🚀 **2025.11.10 작업 완료 사항 - 백엔드 API 연동**
+
+### ✅ **API 서비스 완전 구현**
+1. **DiaryService 클래스 구현**: `lib/services/diary_service.dart`
+   - `getAllDiaries()`: 일기 목록 조회 (GET /diaries)
+   - `createDiary()`: 일기 저장 (POST /diaries) 
+   - `analyzeEmotion()`: 감정 분석 (POST /emotion/analyze)
+   - 완전한 에러 처리 및 로깅 시스템
+
+2. **UserService 클래스 구현**: `lib/services/user_service.dart`
+   - `getAllUsers()`: 사용자 목록 조회 (GET /users)
+   - `getUser()`: 특정 사용자 조회 (GET /users/{id})
+
+3. **Diary 모델 클래스 구현**: `lib/models/diary.dart`
+   - 백엔드 SQLAlchemy 모델과 완벽 호환
+   - JSON 직렬화/역직렬화 완료
+   - 감정 이모지, 날짜 포맷, 미리보기 텍스트 등 헬퍼 메서드
+
+### ✅ **홈 화면 실제 API 연동 완료**
+- **실제 데이터 로딩**: `DiaryService.getAllDiaries()` 호출
+- **Pull-to-refresh**: 아래로 당겨서 새로고침 기능
+- **로딩 상태 관리**: CircularProgressIndicator 표시
+- **빈 상태 처리**: "아직 작성된 일기가 없습니다" 메시지
+- **실제 일기 표시**: 제목, 날짜, 감정 이모지 표시
+
+### ✅ **일기 작성 API 연동 완료**
+- **일기 저장**: `DiaryService.createDiary()` 호출
+- **감정 분석**: `DiaryService.analyzeEmotion()` 호출  
+- **성공 피드백**: SnackBar로 저장 완료 알림
+- **에러 처리**: 실패 시 사용자 친화적 에러 메시지
+- **홈 화면 자동 새로고침**: 저장 완료 후 목록 업데이트
+
+### ✅ **CORS 문제 해결**
+- **백엔드 CORS 설정 확인**: FastAPI CORSMiddleware 추가됨
+- **ngrok 헤더 추가**: `ngrok-skip-browser-warning: true`
+- **API 호출 테스트**: PowerShell로 직접 API 테스트 성공
+
+### 🔄 **현재 연동 상태 (2025.11.10)**
+- **✅ GET /diaries**: 완벽히 작동 (일기 목록 조회)
+- **✅ GET /users**: 정상 작동 (사용자 목록 조회)  
+- **❌ POST /diaries**: 백엔드 API 미구현 (일기 저장)
+- **❌ POST /emotion/analyze**: 백엔드 API 미구현 (감정 분석)
+
+### 📊 **실제 데이터 확인됨**
+- **Users 테이블**: ID:1, 강민국님 계정 존재
+- **Diaries 테이블**: ID:1, "첫 번째 일기" 데이터 존재
+- **감정 분석 결과**: happiness: 0.9, primary_emotion: "happy"
+- **AI 피드백**: "긍정적인 하루였네요!" 
+
+### 🎯 **백엔드팀 요청사항**
+다음 API 엔드포인트 추가 필요:
+```python
+# POST /diaries - 일기 저장
+@app.post("/diaries")
+def create_diary(diary: DiaryCreate, db: Session = Depends(get_db)):
+    # 일기 저장 로직
+
+# POST /emotion/analyze - 감정 분석  
+@app.post("/emotion/analyze")
+def analyze_emotion(emotion: EmotionAnalyze):
+    # 감정 분석 로직 (AI 모델 연동)
+```
+
+### 📁 **추가된 파일들**
+```
+lib/
+├── services/
+│   ├── diary_service.dart        # ✅ 신규 추가
+│   └── user_service.dart         # ✅ 신규 추가
+├── models/
+│   └── diary.dart                # ✅ 신규 추가
+└── main.dart                     # ✅ API 연동으로 대폭 업데이트
+```
+
+### 🚀 **현재 완성도: 약 80%**
+- **기능적 완성도**: API 연동까지 완료된 상태
+- **UI 완성도**: 기본 화면들 모두 구현 완료
+- **남은 작업**: POST API 구현 후 감정 분석 결과 실제 데이터 연동
+
 ---
 
-**마지막 업데이트**: 2025년 11월 1일 - 로그인 시스템 완료 🎉
-**현재 상태**: Phase 1 50% 완료 (인증 시스템 완료)
-**다음 우선순위**: FastAPI 백엔드 연동
-**백엔드 팀 미팅**: JWT 토큰 스펙 및 API 엔드포인트 확정
+**마지막 업데이트**: 2025년 11월 10일 - 백엔드 API 연동 완료 🎉
+**현재 상태**: Phase 1 80% 완료 (GET API 연동 완료)
+**다음 우선순위**: POST API 구현 후 완전한 일기 저장/분석 기능 완성
+**백엔드 팀 대기**: POST /diaries, POST /emotion/analyze API 구현

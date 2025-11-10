@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'services/auth_service.dart';
+import 'services/diary_service.dart';
+import 'services/user_service.dart';
+import 'models/diary.dart';
 import 'widgets/auth_wrapper.dart';
 import 'screens/login_screen.dart';
 
@@ -45,8 +48,52 @@ class EmotionDiaryApp extends StatelessWidget {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  _HomeScreenState createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<Diary> _recentDiaries = [];
+  bool _isLoadingDiaries = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecentDiaries();
+  }
+
+  // 최근 일기 목록 로드 (실제 API 호출)
+  Future<void> _loadRecentDiaries() async {
+    setState(() {
+      _isLoadingDiaries = true;
+    });
+
+    try {
+      print('🔄 최근 일기 로딩 시작...');
+      
+      final diariesData = await DiaryService.getAllDiaries();
+      final diaries = diariesData.map((data) => Diary.fromJson(data)).toList();
+      
+      // 최신 순으로 정렬하고 최대 5개만 표시
+      diaries.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      
+      setState(() {
+        _recentDiaries = diaries.take(5).toList();
+        _isLoadingDiaries = false;
+      });
+      
+      print('✅ 최근 일기 로딩 완료: ${_recentDiaries.length}개');
+    } catch (e) {
+      print('❌ 최근 일기 로딩 에러: $e');
+      setState(() {
+        _recentDiaries = [];
+        _isLoadingDiaries = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -170,11 +217,14 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+      body: RefreshIndicator(
+        onRefresh: _loadRecentDiaries,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(16),
+          physics: AlwaysScrollableScrollPhysics(), // pull-to-refresh 활성화
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             // 사용자 인사말 카드
             if (user != null)
               Card(
@@ -281,11 +331,16 @@ class HomeScreen extends StatelessWidget {
                 Expanded(
                   child: ElevatedButton.icon(
                     // 일기 작성 화면으로 이동
-                    onPressed: () {
-                      Navigator.push(
+                    onPressed: () async {
+                      final result = await Navigator.push(
                         context,
                         MaterialPageRoute(builder: (context) => DiaryWriteScreen()),
                       );
+                      
+                      // 일기 작성 완료 후 목록 새로고침
+                      if (result == true) {
+                        _loadRecentDiaries();
+                      }
                     },
                     icon: Icon(Icons.edit),
                     label: Text('일기 쓰기'),
@@ -321,48 +376,98 @@ class HomeScreen extends StatelessWidget {
             
             SizedBox(height: 24),
             
-            Text(
-              '최근 일기',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '최근 일기',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                if (_isLoadingDiaries)
+                  SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
             ),
             
             SizedBox(height: 16),
             
-            // 최근 일기 목록 - 백엔드 API: GET /api/diaries/recent?limit=5
-            ...List.generate(3, (index) {
-              final emotions = ['😊', '😢', '🤔'];
-              final dates = ['10월 30일', '10월 29일', '10월 28일'];
-              final previews = [
-                '오늘은 정말 좋은 하루였다...',
-                '조금 우울한 하루였지만...',
-                '복잡한 하루였다...'
-              ];
-              
-              return Card(
-                margin: EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.grey.shade100,
-                    child: Text(emotions[index], style: TextStyle(fontSize: 20)),
-                  ),
-                  title: Text(dates[index]),
-                  subtitle: Text(previews[index]),
-                  trailing: Icon(Icons.arrow_forward_ios, size: 16),
-                  onTap: () {
-                    // TODO: 백엔드 API: GET /api/diary/{diary_id} - 일기 상세 보기
-                  },
+            // 최근 일기 목록 (실제 API 데이터 사용)
+            if (_isLoadingDiaries)
+              Center(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: CircularProgressIndicator(),
                 ),
-              );
-            }),
-          ],
+              )
+            else if (_recentDiaries.isEmpty)
+              Card(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Icon(Icons.book_outlined, size: 48, color: Colors.grey),
+                      SizedBox(height: 8),
+                      Text(
+                        '아직 작성된 일기가 없습니다',
+                        style: TextStyle(color: Colors.grey[600]),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        '첫 번째 일기를 작성해보세요!',
+                        style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              ..._recentDiaries.map((diary) {
+                return Card(
+                  margin: EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Colors.grey.shade100,
+                      child: Text(
+                        diary.emotionEmoji,
+                        style: TextStyle(fontSize: 20),
+                      ),
+                    ),
+                    title: Text(diary.formattedDate),
+                    subtitle: Text(
+                      diary.title.isNotEmpty ? diary.title : diary.preview,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16),
+                    onTap: () {
+                      // TODO: 일기 상세 보기 화면으로 이동
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('일기 상세보기: ${diary.title}'),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              }).toList(),
+            ],
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.push(
+        onPressed: () async {
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => DiaryWriteScreen()),
           );
+          
+          // 일기 작성 완료 후 목록 새로고침
+          if (result == true) {
+            _loadRecentDiaries();
+          }
         },
         child: Icon(Icons.add),
       ),
@@ -476,17 +581,66 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
 
     setState(() => _isAnalyzing = true);
     
-    // 백엔드 API 호출 필요:
-    // 1. POST /api/diary - 일기 저장
-    // 2. POST /api/emotion/analyze - 감정 분석 요청
-    await Future.delayed(Duration(seconds: 2)); // API 호출 시뮬레이션
-    
-    setState(() => _isAnalyzing = false);
-    
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => AnalysisScreen()),
-    );
+    try {
+      print('📝 일기 저장 및 감정 분석 시작...');
+      
+      final currentUser = AuthService.currentUser;
+      if (currentUser == null) {
+        throw Exception('로그인이 필요합니다');
+      }
+
+      // 1. 일기 저장 (실제 API 호출)
+      final diaryContent = _controller.text.trim();
+      final saveSuccess = await DiaryService.createDiary(
+        content: diaryContent,
+        emotion: 'analyzing', // 분석 중 상태
+      );
+
+      if (!saveSuccess) {
+        throw Exception('일기 저장에 실패했습니다');
+      }
+
+      // 2. 감정 분석 요청 (실제 API 호출)
+      final analysisResult = await DiaryService.analyzeEmotion(diaryContent);
+      
+      print('✅ 일기 저장 및 분석 완료');
+      
+      setState(() => _isAnalyzing = false);
+      
+      // 분석 결과 화면으로 이동 (결과 데이터 전달)
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => AnalysisScreen(
+            analysisResult: analysisResult,
+            diaryContent: diaryContent,
+          ),
+        ),
+      );
+
+      // 일기 작성 완료 후 홈 화면 새로고침을 위한 이벤트
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('일기가 성공적으로 저장되었습니다!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      // 성공 시 홈 화면으로 돌아가면서 새로고침 신호 전달
+      Navigator.of(context).pop(true);
+      
+    } catch (e) {
+      print('❌ 일기 저장/분석 에러: $e');
+      
+      setState(() => _isAnalyzing = false);
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('오류가 발생했습니다: ${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   @override
@@ -498,7 +652,14 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
 
 // 감정 분석 결과 화면
 class AnalysisScreen extends StatelessWidget {
-  const AnalysisScreen({super.key});
+  final Map<String, dynamic>? analysisResult;
+  final String? diaryContent;
+  
+  const AnalysisScreen({
+    super.key,
+    this.analysisResult,
+    this.diaryContent,
+  });
 
   @override
   Widget build(BuildContext context) {
