@@ -1,51 +1,52 @@
-from transformers import AutoTokenizer, ElectraForSequenceClassification, Trainer, TrainingArguments
-from datasets import load_dataset
+from transformers import AutoTokenizer, AutoModelForSequenceClassification, TrainingArguments, Trainer
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from datasets import Dataset
 
-# === CSV에서 데이터 읽기 ===
-dataset = load_dataset('csv', data_files={'train': 'train.csv'})
+LABELS = ["기쁨", "분노", "슬픔", "놀람", "중립", "불만"]
+label2id = {label: idx for idx, label in enumerate(LABELS)}
 
-# === 토크나이저 및 모델 준비(KcELECTRA 2022 최신 버전) ===
 MODEL_NAME = "beomi/KcELECTRA-base-v2022"
 
+print("✅ CSV 로드 중...")
+df = pd.read_csv("train.csv")
+df["label"] = df["label"].map(label2id)
+
+train_df, val_df = train_test_split(df, test_size=0.1, random_state=42)
+
+train_dataset = Dataset.from_pandas(train_df)
+val_dataset = Dataset.from_pandas(val_df)
+
 tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-model = ElectraForSequenceClassification.from_pretrained(MODEL_NAME, num_labels=3)
+model = AutoModelForSequenceClassification.from_pretrained(MODEL_NAME, num_labels=len(LABELS))
 
-# === 텍스트 토큰화 함수 ===
-def tokenize_fn(batch):
-    return tokenizer(
-        batch['sentence'],
-        truncation=True,
-        padding='max_length',
-        max_length=128
-    )
+def tokenize(batch):
+    return tokenizer(batch["text"], truncation=True, padding="max_length", max_length=128)
 
-# 데이터 토크나이징
-tokenized = dataset.map(tokenize_fn, batched=True)
-tokenized.set_format('torch', columns=['input_ids', 'attention_mask', 'label'])
+train_dataset = train_dataset.map(tokenize, batched=True)
+val_dataset = val_dataset.map(tokenize, batched=True)
 
-# === 학습 설정 ===
 training_args = TrainingArguments(
-    output_dir='./results',
-    save_strategy='epoch',
-    logging_dir='./logs',
-    num_train_epochs=5,
-    per_device_train_batch_size=5,
-    logging_steps=10,
+    output_dir="./kc_electra_emotion_model",
+    num_train_epochs=3,
+    per_device_train_batch_size=16,
+    per_device_eval_batch_size=16,
+    save_strategy="epoch",
+    logging_steps=20,
 )
 
-# === Trainer 생성 ===
 trainer = Trainer(
     model=model,
     args=training_args,
-    train_dataset=tokenized['train']
+    train_dataset=train_dataset,
+    eval_dataset=val_dataset,
 )
 
-# === 학습 시작 ===
+print("🚀 학습 시작!")
 trainer.train()
 
-# === 학습된 모델 저장 ===
-SAVE_PATH = "./kc_electra_emotion_model"
-model.save_pretrained(SAVE_PATH)
-tokenizer.save_pretrained(SAVE_PATH)
+SAVE_DIR = "./kc_electra_emotion_model_final"
+trainer.save_model(SAVE_DIR)
+tokenizer.save_pretrained(SAVE_DIR)
 
-print("✅ 모델 학습 완료 및 저장 완료!")
+print(f"🎉 모델 저장 완료! 경로: {SAVE_DIR}")
