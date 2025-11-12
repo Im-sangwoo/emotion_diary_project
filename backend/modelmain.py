@@ -1,32 +1,37 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
-from transformers import AutoTokenizer, ElectraForSequenceClassification
+from transformers import ElectraTokenizerFast, ElectraForSequenceClassification
 import torch
 
-app = FastAPI(title="KC-ELECTRA Emotion API")
+app = FastAPI()
 
-# ✅ 학습한 모델 불러오기
+LABELS = ["기쁨", "분노", "슬픔", "놀람", "중립", "불만"]
 
-tokenizer = AutoTokenizer.from_pretrained("beomi/KcELECTRA-base") 
-model = ElectraForSequenceClassification.from_pretrained("beomi/KcELECTRA-base")
+# 모델 저장된 위치 (model.py와 동일해야 함)
+MODEL_PATH = r"./kc_electra_emotion_model_final"
 
-class TextRequest(BaseModel):
+# 로컬 경로에서만 로드하도록 설정 (HuggingFace 다운로드 막기)
+tokenizer = ElectraTokenizerFast.from_pretrained(MODEL_PATH, local_files_only=True)
+model = ElectraForSequenceClassification.from_pretrained(MODEL_PATH, local_files_only=True)
+
+
+class InputText(BaseModel):
     text: str
 
-@app.post("/analyze")
-def analyze(request: TextRequest):
-    text = request.text
 
-    inputs = tokenizer(text, return_tensors="pt", truncation=True, padding=True)
+@app.post("/predict")
+def predict(input: InputText):
+    inputs = tokenizer(
+        input.text,
+        return_tensors="pt",
+        truncation=True,
+        padding=True,
+        max_length=128
+    )
+
     with torch.no_grad():
-        output = model(**inputs)
-        pred = torch.argmax(output.logits, dim=1).item()
+        outputs = model(**inputs)
+        logits = outputs.logits
+        pred_idx = torch.argmax(logits, dim=1).item()
 
-    label_map = {0: "부정", 1: "중립", 2: "긍정"}
-    sentiment = label_map[pred]
-
-    return {"text": text, "sentiment": sentiment}
-
-@app.get("/")
-def home():
-    return {"message": "Emotion API is running!"}
+    return {"input": input.text, "emotion": LABELS[pred_idx]}
