@@ -1,0 +1,104 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from database import get_db
+from models import Diary
+from schemas.diary import DiaryCreate, DiaryUpdate
+from modelmain import predict_emotion
+
+router = APIRouter()
+
+
+@router.post("/diaries")
+def create_diary(req: DiaryCreate, db: Session = Depends(get_db)):
+    emotion = predict_emotion(req.content)
+
+    new_diary = Diary(
+        user_id=req.user_id,
+        title=req.title,
+        content=req.content,
+        primary_emotion=emotion
+    )
+
+    db.add(new_diary)
+    db.commit()
+    db.refresh(new_diary)
+
+    return {
+        "message": "Diary saved",
+        "id": new_diary.id,
+        "emotion": emotion
+    }
+
+
+@router.get("/diaries/{diary_id}")
+def get_diary(diary_id: int, db: Session = Depends(get_db)):
+    diary = db.query(Diary).filter(Diary.id == diary_id).first()
+    return diary
+
+
+@router.put("/diaries/{diary_id}")
+def update_diary(diary_id: int, req: DiaryUpdate, db: Session = Depends(get_db)):
+    diary = db.query(Diary).filter(Diary.id == diary_id).first()
+
+    if diary is None:
+        raise HTTPException(status_code=404, detail="Diary not found")
+
+    if req.title is not None:
+        diary.title = req.title
+
+    if req.content is not None:
+        diary.content = req.content
+        diary.primary_emotion = predict_emotion(req.content)
+
+    db.commit()
+    db.refresh(diary)
+
+    return {
+        "message": "Diary updated",
+        "id": diary.id,
+        "primary_emotion": diary.primary_emotion
+    }
+
+
+@router.delete("/diaries/{diary_id}")
+def delete_diary(diary_id: int, db: Session = Depends(get_db)):
+    diary = db.query(Diary).filter(Diary.id == diary_id).first()
+
+    if diary is None:
+        raise HTTPException(status_code=404, detail="Diary not found")
+
+    db.delete(diary)
+    db.commit()
+
+    return {"message": "Diary deleted"}
+
+@router.get("/emotion/today/{user_id}")
+def get_today_emotion(user_id: int, db: Session = Depends(get_db)):
+    from datetime import date
+
+    today = date.today()
+
+    diaries = db.query(Diary).filter(
+        Diary.user_id == user_id,
+        Diary.created_at >= today.strftime("%Y-%m-%d 00:00:00"),
+        Diary.created_at <= today.strftime("%Y-%m-%d 23:59:59"),
+    ).all()
+
+    if not diaries:
+        return {"emotion": None, "message": "오늘 작성된 일기가 없습니다."}
+
+    # 감정 카운트
+    emotion_count = {}
+    for d in diaries:
+        if d.primary_emotion not in emotion_count:
+            emotion_count[d.primary_emotion] = 0
+        emotion_count[d.primary_emotion] += 1
+
+    # 가장 많은 감정 선택
+    today_emotion = max(emotion_count, key=emotion_count.get)
+
+    return {
+        "today_emotion": today_emotion,
+        "emotion_count": emotion_count,
+        "total_diaries_today": len(diaries)
+    }
