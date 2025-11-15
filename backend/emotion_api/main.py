@@ -14,6 +14,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 @app.get("/")
 def home():
     return {"message": "Emotion Diary API is running!"}
@@ -27,3 +28,4 @@ def get_users(db: Session = Depends(get_db)):
 def get_diaries(db: Session = Depends(get_db)):
     diaries = db.query(Diary).all()
     return diaries
+
