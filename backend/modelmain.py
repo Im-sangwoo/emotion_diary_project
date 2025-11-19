@@ -1,10 +1,11 @@
+import os
 import torch
 from transformers import ElectraTokenizerFast, ElectraForSequenceClassification
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(BASE_DIR, "kc_electra_emotion_model_final")
 
 LABELS = ["기쁨", "분노", "슬픔", "놀람", "중립", "불만"]
-MODEL_PATH = "./kc_electra_emotion_model_final"
-
 
 tokenizer = ElectraTokenizerFast.from_pretrained(MODEL_PATH, local_files_only=True)
 model = ElectraForSequenceClassification.from_pretrained(MODEL_PATH, local_files_only=True)
