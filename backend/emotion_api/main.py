@@ -1,8 +1,11 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
 
-# ← backend의 routers를 불러오도록 수정
-from backend.routers import diaries, emotion
+from routers import diaries, emotion
+from database import get_db
+from models import Diary
+
 
 app = FastAPI(title="Emotion Diary API")
 
