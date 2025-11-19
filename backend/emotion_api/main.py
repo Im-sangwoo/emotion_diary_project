@@ -1,8 +1,8 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
-from database import get_db
-from models import User, Diary
+
+# ← backend의 routers를 불러오도록 수정
+from backend.routers import diaries, emotion
 
 app = FastAPI(title="Emotion Diary API")
 
@@ -10,19 +10,25 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=True,
-    allow_methods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+# 라우터 등록
+app.include_router(diaries.router)
+app.include_router(emotion.router)
+
+
+
 @app.get("/")
 def home():
-    return {"message": "Emotion Diary API is running!"}
+    return {"message": "Emotion API Running"}
 
-@app.get("/users")
-def get_users(db: Session = Depends(get_db)):
-    users = db.query(User).all()
-    return users
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("backend.emotion_api.main:app", host="0.0.0.0", port=8000, reload=True)
 
 @app.get("/diaries")
 def get_diaries(db: Session = Depends(get_db)):
