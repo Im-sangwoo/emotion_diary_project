@@ -1,0 +1,54 @@
+name: Deploy Flutter Web
+
+on:
+  push:
+    branches: [ main, junwoo2 ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Setup Flutter
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: '3.24.3'
+        channel: 'stable'
+        
+    - name: Install dependencies
+      run: |
+        cd frontend
+        flutter pub get
+      
+    - name: Build Flutter web
+      run: |
+        cd frontend
+        flutter build web --release --base-href /emotion_diary_project/
+      
+    - name: Setup Pages
+      uses: actions/configure-pages@v4
+      
+    - name: Upload to GitHub Pages
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: frontend/build/web
+        
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4
+      
+    - name: Output deployment URL
+      run: echo "🚀 App deployed at ${{ steps.deployment.outputs.page_url }}"
