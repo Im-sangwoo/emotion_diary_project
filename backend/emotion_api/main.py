@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from routers import diaries, emotion
+from routers import diaries, emotion, auth_google
 from database import get_db
 from models import Diary
 
@@ -21,7 +21,7 @@ app.add_middleware(
 # 라우터 등록
 app.include_router(diaries.router)
 app.include_router(emotion.router)
-
+app.include_router(auth_google.router)
 
 
 @app.get("/")

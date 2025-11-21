@@ -6,7 +6,7 @@ import 'dart:async';
 import '../models/user.dart';
 
 class AuthService {
-  static const bool _isTestMode = true; // 🚨 테스트 모드 플래그 - Google 로그인 미구현으로 임시 사용
+  static const bool _isTestMode = false; // 🚨 테스트 모드 플래그 - Google 로그인 미구현으로 임시 사용
   
   static const String baseUrl = 'https://obscuredly-trypanosomic-adah.ngrok-free.dev'; // FastAPI 서버 주소 (/api 제거)
   
@@ -14,7 +14,11 @@ class AuthService {
     scopes: [
       'email',
       'profile',
+      'openid',
+
     ],
+    serverClientId: "117522615292-kqffqtbb54t6rplh86avnps6m90i19mu.apps.googleusercontent.com", // ★ 필수
+    forceCodeForRefreshToken: true,
   );
   
   static User? _currentUser;
@@ -58,18 +62,21 @@ class AuthService {
         }
         
         final GoogleSignInAuthentication auth = await account.authentication;
-        
+
+
+        final idToken = auth.idToken;  // ★ Google에서 얻은 ID Token
+
+        if (idToken == null) {
+          print("❌ ID Token을 가져오지 못함");
+          return null;
+        }
+
+
         // FastAPI 서버에 Google 토큰 전송
         final response = await http.post(
-          Uri.parse('$baseUrl/auth/google'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'google_token': auth.idToken,
-            'access_token': auth.accessToken,
-            'name': account.displayName,
-            'email': account.email,
-            'profile_image': account.photoUrl,
-          }),
+          Uri.parse("https://obscuredly-trypanosomic-adah.ngrok-free.dev/auth/google"),
+          headers: {"Content-Type": "application/json"},
+          body: jsonEncode({"id_token": auth.idToken}),
         );
         
         if (response.statusCode == 200) {

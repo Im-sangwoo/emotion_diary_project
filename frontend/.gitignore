@@ -1,69 +1,96 @@
-# Miscellaneous
+# -----------------------------------------
+# OS / Miscellaneous
+# -----------------------------------------
 *.class
 *.log
 *.pyc
 *.swp
+*.tmp
 .DS_Store
+Thumbs.db
+.history
+.svn/
 .atom/
 .build/
 .buildlog/
-.history
-.svn/
 .swiftpm/
 migrate_working_dir/
 
-# IntelliJ related
+# -----------------------------------------
+# IDE / Editor settings
+# -----------------------------------------
+.idea/
 *.iml
 *.ipr
 *.iws
-.idea/
+.vscode/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-# Flutter build files
-build/
+# -----------------------------------------
+# Flutter / Dart / Pub related
+# -----------------------------------------
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
-pubspec.lock
+.pub-cache/
+.pub/
+build/
+coverage/
+**/doc/api/
+**/ios/Flutter/.last_build_id
 
-# IDE / Editor settings
-.idea/
-.vscode/
-*.iml
+# -----------------------------------------
+# Android Studio build artifacts
+# -----------------------------------------
+android/app/debug/
+android/app/profile/
+android/app/release/
+**/android/.gradle/
+**/android/.idea/
+**/android/local.properties
+**/android/key.properties
+**/android/app/*.keystore
+**/android/app/*.jks
 
-# OS generated files
-.DS_Store
-Thumbs.db
+# -----------------------------------------
+# iOS
+# -----------------------------------------
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework/
+ios/Flutter/Flutter.podspec
+GeneratedPluginRegistrant.*
 
-# Logs
-*.log
+# -----------------------------------------
+# Firebase (보안)
+# -----------------------------------------
+**/android/app/google-services.json
+**/ios/Runner/GoogleService-Info.plist
 
-# Temporary files
-*.tmp
-*.swp
+# -----------------------------------------
+# Python / FastAPI
+# -----------------------------------------
+__pycache__/
+*.pyo
+*.pyd
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+
+# -----------------------------------------
+# ML Model files (용량 큰 파일 제외)
+# -----------------------------------------
+backend/kc_electra_emotion_model_final/
+backend/models/
+backend/weights/
+*.pt
+*.bin
+*.h5
+
+# -----------------------------------------
+# Obfuscation & Symbolication
+# -----------------------------------------
+app.*.symbols
+app.*.map.json
