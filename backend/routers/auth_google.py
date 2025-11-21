@@ -1,9 +1,13 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from google.oauth2 import id_token
 from google.auth.transport import requests
 from jose import jwt
 import time
+from sqlalchemy.orm import Session
+
+from database import get_db
+from models import User   # 네가 보여준 User 모델
 
 router = APIRouter(prefix="/auth")
 
@@ -18,30 +22,50 @@ class GoogleLogin(BaseModel):
 
 
 @router.post("/google")
-async def google_login(payload: GoogleLogin):
+async def google_login(payload: GoogleLogin, db: Session = Depends(get_db)):
     try:
+        # 1. Google Token 검증
         id_info = id_token.verify_oauth2_token(
             payload.id_token,
             requests.Request(),
             GOOGLE_CLIENT_ID
         )
 
-        google_id = id_info["sub"]
-        email = id_info["email"]
+        google_email = id_info["email"]
+        google_name = id_info.get("name", "사용자")    # 이름 없는 경우 대비
+        picture = id_info.get("picture")
 
+        # 2. DB에서 email 기반으로 유저 조회 (google_id 대신 email 사용)
+        user = db.query(User).filter(User.email == google_email).first()
+
+        # 3. 신규 유저라면 생성
+        if not user:
+            user = User(
+                name=google_name,
+                email=google_email,
+                profile_image=picture
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+
+        # 4. JWT 발급
         jwt_payload = {
-            "google_id": google_id,
-            "email": email,
+            "user_id": user.id,    # 여기에 user.id 포함해야 Flutter가 user_id 저장 가능
+            "email": user.email,
             "exp": int(time.time()) + (60 * 60 * 24),
         }
 
         token = jwt.encode(jwt_payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
+        # 5. 최종 응답 (🔥 user.id 반드시 포함)
         return {
-            "jwt_token": token,  # Flutter가 기대하는 키
+            "jwt_token": token,
             "user": {
-                "google_id": google_id,
-                "email": email
+                "id": user.id,              # ← Flutter가 필요함
+                "name": user.name,
+                "email": user.email,
+                "profile_image": user.profile_image
             }
         }
 

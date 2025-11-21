@@ -4,7 +4,7 @@ import 'auth_service.dart';
 
 class DiaryService {
   static const String baseUrl = AuthService.baseUrl;
-  
+
   // 모든 일기 가져오기 (백엔드: GET /diaries)
   static Future<List<dynamic>> getAllDiaries() async {
     try {
@@ -32,41 +32,46 @@ class DiaryService {
       return [];
     }
   }
-  
+
+
+
   // 일기 작성 (백엔드: POST /diaries - 추후 구현 예정)
   static Future<bool> createDiary({
-    required String content,
-    required String emotion,
+    required String title,
+    required String content, required String emotion,
   }) async {
     try {
       print('✍️ 일기 작성 시작');
-      
+
       final headers = await AuthService.getAuthHeaders();
+
+      final userId = AuthService.currentUser?.id;  // 🔥 로그인한 유저 ID 필요
+
+      final body = {
+        'user_id': userId,
+        'title': title,
+        'content': content,
+      };
+
+      print('📤 요청 바디: ${jsonEncode(body)}');
+
       final response = await http.post(
         Uri.parse('$baseUrl/diaries'),
         headers: headers,
-        body: jsonEncode({
-          'content': content,
-          'emotion': emotion,
-          'created_at': DateTime.now().toIso8601String(),
-        }),
+        body: jsonEncode(body),
       );
-      
+
       print('✍️ 일기 작성 응답: ${response.statusCode}');
-      
-      if (response.statusCode == 201 || response.statusCode == 200) {
-        print('✅ 일기 작성 성공');
-        return true;
-      } else {
-        print('❌ 일기 작성 실패: ${response.statusCode}');
-        return false;
-      }
+      print('✍️ 응답 내용: ${response.body}');
+
+      return response.statusCode == 201 || response.statusCode == 200;
     } catch (e) {
       print('❌ 일기 작성 에러: $e');
       return false;
     }
   }
-  
+
+
   // 감정 분석 요청 (백엔드: POST /emotion/analyze - 추후 구현 예정)
   static Future<Map<String, dynamic>?> analyzeEmotion(String content) async {
     try {
@@ -77,7 +82,7 @@ class DiaryService {
         Uri.parse('$baseUrl/emotion/analyze'),
         headers: headers,
         body: jsonEncode({
-          'text': content,
+          'content': content,
         }),
       );
       

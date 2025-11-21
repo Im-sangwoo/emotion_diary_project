@@ -6,7 +6,8 @@ import 'models/diary.dart';
 import 'widgets/auth_wrapper.dart';
 import 'screens/login_screen.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(EmotionDiaryApp());
 }
 
@@ -593,7 +594,7 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
       final diaryContent = _controller.text.trim();
       final saveSuccess = await DiaryService.createDiary(
         content: diaryContent,
-        emotion: 'analyzing', // 분석 중 상태
+        emotion: 'analyzing', title: '', // 분석 중 상태
       );
 
       if (!saveSuccess) {
