@@ -1,4 +1,4 @@
-from transformers import AutoTokenizer, AutoModelForSequenceClassification, TrainingArguments, Trainer
+from transformers import ElectraTokenizerFast, ElectraForSequenceClassification, TrainingArguments, Trainer
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from datasets import Dataset
@@ -17,8 +17,8 @@ train_df, val_df = train_test_split(df, test_size=0.1, random_state=42)
 train_dataset = Dataset.from_pandas(train_df)
 val_dataset = Dataset.from_pandas(val_df)
 
-tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-model = AutoModelForSequenceClassification.from_pretrained(MODEL_NAME, num_labels=len(LABELS))
+tokenizer = ElectraTokenizerFast.from_pretrained(MODEL_NAME)
+model = ElectraForSequenceClassification.from_pretrained(MODEL_NAME,num_labels=6)
 
 def tokenize(batch):
     return tokenizer(batch["text"], truncation=True, padding="max_length", max_length=128)

@@ -1,6 +1,6 @@
-from emotion_api.database import engine, Base
-from models import *
+from backend.database import engine, Base
+from backend.models import User, Diary
 
-print("📦 PostgreSQL에 테이블 생성 중...")
+print("📦 PostgreSQL 테이블 생성 중...")
 Base.metadata.create_all(bind=engine)
 print("✅ 테이블 생성 완료!")

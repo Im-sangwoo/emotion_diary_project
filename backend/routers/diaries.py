@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from database import get_db
-from models import Diary
-from schemas.diary import DiaryCreate, DiaryUpdate
-from modelmain import predict_emotion
+from backend.database import get_db
+from backend.models import Diary
+from backend.schemas.diary import DiaryCreate, DiaryUpdate
+from backend.modelmain import predict_emotion
 
 router = APIRouter()
 
@@ -71,34 +71,3 @@ def delete_diary(diary_id: int, db: Session = Depends(get_db)):
     db.commit()
 
     return {"message": "Diary deleted"}
-
-@router.get("/emotion/today/{user_id}")
-def get_today_emotion(user_id: int, db: Session = Depends(get_db)):
-    from datetime import date
-
-    today = date.today()
-
-    diaries = db.query(Diary).filter(
-        Diary.user_id == user_id,
-        Diary.created_at >= today.strftime("%Y-%m-%d 00:00:00"),
-        Diary.created_at <= today.strftime("%Y-%m-%d 23:59:59"),
-    ).all()
-
-    if not diaries:
-        return {"emotion": None, "message": "오늘 작성된 일기가 없습니다."}
-
-    # 감정 카운트
-    emotion_count = {}
-    for d in diaries:
-        if d.primary_emotion not in emotion_count:
-            emotion_count[d.primary_emotion] = 0
-        emotion_count[d.primary_emotion] += 1
-
-    # 가장 많은 감정 선택
-    today_emotion = max(emotion_count, key=emotion_count.get)
-
-    return {
-        "today_emotion": today_emotion,
-        "emotion_count": emotion_count,
-        "total_diaries_today": len(diaries)
-    }
