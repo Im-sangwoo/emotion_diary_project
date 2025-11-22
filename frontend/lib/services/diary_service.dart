@@ -12,8 +12,8 @@ class DiaryService {
       
       final headers = await AuthService.getAuthHeaders();
       final response = await http.get(
-        Uri.parse('$baseUrl/diaries'),
-        headers: headers,
+        Uri.parse("$baseUrl/diaries"),
+        headers: await AuthService.getAuthHeaders(),
       );
       
       print('📖 응답 상태: ${response.statusCode}');
