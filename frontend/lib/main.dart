@@ -424,33 +424,78 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               )
-            else
-              ..._recentDiaries.map((diary) {
-                return Card(
-                  margin: EdgeInsets.only(bottom: 8),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.grey.shade100,
-                      child: Text(
-                        diary.emotionEmoji,
-                        style: TextStyle(fontSize: 20),
+            else ..._recentDiaries.map((diary) {
+                return Dismissible(
+                  key: Key(diary.id.toString()),
+                  direction: DismissDirection.endToStart, // 오른쪽 → 왼쪽 스와이프
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: EdgeInsets.only(right: 20),
+                    color: Colors.red,
+                    child: Icon(Icons.delete, color: Colors.white, size: 28),
+                  ),
+
+                  confirmDismiss: (direction) async {
+                    return await showDialog(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text("삭제하시겠습니까?"),
+                        content: Text("삭제된 일기는 복구할 수 없습니다."),
+                        actions: [
+                          TextButton(
+                            child: Text("취소"),
+                            onPressed: () => Navigator.of(context).pop(false),
+                          ),
+                          TextButton(
+                            child: Text("삭제", style: TextStyle(color: Colors.red)),
+                            onPressed: () => Navigator.of(context).pop(true),
+                          ),
+                        ],
                       ),
-                    ),
-                    title: Text(diary.formattedDate),
-                    subtitle: Text(
-                      diary.title.isNotEmpty ? diary.title : diary.preview,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Icon(Icons.arrow_forward_ios, size: 16),
-                    onTap: () {
-                      // TODO: 일기 상세 보기 화면으로 이동
+                    );
+                  },
+
+                  onDismissed: (direction) async {
+                    bool ok = await DiaryService.deleteDiary(diary.id!);
+
+                    if (ok) {
+                      setState(() {
+                        _recentDiaries.remove(diary);
+                      });
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('일기 상세보기: ${diary.title}'),
-                        ),
+                        SnackBar(content: Text("일기가 삭제되었습니다.")),
                       );
-                    },
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text("삭제 실패")),
+                      );
+                    }
+                  },
+
+                  child: Card(
+                    margin: EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: Colors.grey.shade100,
+                        child: Text(
+                          diary.emotionEmoji,
+                          style: TextStyle(fontSize: 20),
+                        ),
+                      ),
+                      title: Text(diary.formattedDate),
+                      subtitle: Text(
+                        diary.title.isNotEmpty ? diary.title : diary.preview,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Icon(Icons.arrow_forward_ios, size: 16),
+                      onTap: () {
+                        // TODO: 상세보기 구현 가능
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text("일기 상세보기: ${diary.title}")),
+                        );
+                      },
+                    ),
                   ),
                 );
               }).toList(),

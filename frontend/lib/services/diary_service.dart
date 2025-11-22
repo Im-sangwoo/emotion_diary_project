@@ -79,6 +79,27 @@ class DiaryService {
       return false;
     }
   }
+  static Future<bool> deleteDiary(int diaryId) async {
+    try {
+      print('🗑️ 일기 삭제 시작: $diaryId');
+
+      final headers = await AuthService.getAuthHeaders();
+
+      final response = await http.delete(
+        Uri.parse('$baseUrl/diaries/$diaryId'),
+        headers: headers,
+      );
+
+      print('🗑️ 삭제 응답 상태: ${response.statusCode}');
+      print('🗑️ 삭제 응답 내용: ${response.body}');
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print('❌ 일기 삭제 에러: $e');
+      return false;
+    }
+  }
+
 
   // 감정 분석 요청 (백엔드: POST /emotion/analyze)
   static Future<Map<String, dynamic>?> analyzeEmotion(String content) async {
