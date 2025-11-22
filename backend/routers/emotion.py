@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 router = APIRouter(prefix="/emotion")
 
-HF_API_URL = "https://router.huggingface.co/models/sangwo0/kc_electra_emotion_model_final"
+HF_API_URL = "https://api-inference.huggingface.co/models/sangwo0/kc_electra_emotion_model_final"
 HF_TOKEN = os.getenv("HF_TOKEN")
 
 headers = {"Authorization": f"Bearer {HF_TOKEN}"}
