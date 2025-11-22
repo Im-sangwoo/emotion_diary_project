@@ -3,14 +3,16 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import Diary
 from schemas.diary import DiaryCreate, DiaryUpdate
-from modelmain import predict_emotion
+from routers.emotion import analyze_emotion   # 🔥 HF API 사용
 
 router = APIRouter()
 
 
 @router.post("/diaries")
 def create_diary(req: DiaryCreate, db: Session = Depends(get_db)):
-    emotion = predict_emotion(req.content)
+    # 🔥 HuggingFace API로 감정 분석
+    emotion_result = analyze_emotion({"content": req.content})
+    emotion = emotion_result["primary_emotion"]
 
     new_diary = Diary(
         user_id=req.user_id,
@@ -48,7 +50,9 @@ def update_diary(diary_id: int, req: DiaryUpdate, db: Session = Depends(get_db))
 
     if req.content is not None:
         diary.content = req.content
-        diary.primary_emotion = predict_emotion(req.content)
+        # 🔥 HF API로 감정 분석 업데이트
+        emotion_result = analyze_emotion({"content": req.content})
+        diary.primary_emotion = emotion_result["primary_emotion"]
 
     db.commit()
     db.refresh(diary)
@@ -71,6 +75,7 @@ def delete_diary(diary_id: int, db: Session = Depends(get_db)):
     db.commit()
 
     return {"message": "Diary deleted"}
+
 
 @router.get("/emotion/today/{user_id}")
 def get_today_emotion(user_id: int, db: Session = Depends(get_db)):
