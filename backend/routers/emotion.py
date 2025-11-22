@@ -1,33 +1,45 @@
+import os
 from fastapi import APIRouter
 import requests
 from pydantic import BaseModel
-import os
 
-router = APIRouter()
+router = APIRouter(prefix="/emotion")
 
 HF_API_URL = "https://router.huggingface.co/models/sangwo0/kc_electra_emotion_model_final"
 HF_TOKEN = os.getenv("HF_TOKEN")
 
 headers = {"Authorization": f"Bearer {HF_TOKEN}"}
 
+# HuggingFace LABEL_0 ~ LABEL_5 → 너의 감정 라벨 매핑
+LABELS = ["기쁨", "분노", "슬픔", "놀람", "중립", "불만"]
+
 class EmotionAnalyze(BaseModel):
     content: str
 
-@router.post("/emotion/analyze")
+@router.post("/analyze")
 def analyze_emotion(req: EmotionAnalyze):
     payload = {"inputs": req.content}
 
-    try:
-        response = requests.post(HF_API_URL, headers=headers, json=payload, timeout=10)
-        result = response.json()
+    response = requests.post(
+        HF_API_URL,
+        headers=headers,
+        json=payload,
+        timeout=15
+    )
+    result = response.json()
 
-        # 결과 구조: [[{"label": "...", "score": 0.xx}, ...]]
-        top = result[0][0]
+    try:
+        top = result[0][0]   # 예: {"label": "LABEL_2", "score": 0.82}
+
+        raw_label = top["label"]              # "LABEL_2"
+        idx = int(raw_label.split("_")[1])    # 2
+        mapped_emotion = LABELS[idx]          # LABEL_2 → "슬픔"
 
         return {
-            "primary_emotion": top["label"],
+            "primary_emotion": mapped_emotion,
             "score": float(top["score"])
         }
 
-    except Exception:
+    except Exception as e:
+        print("Emotion error:", e)
         return {"primary_emotion": "중립", "score": 0}
