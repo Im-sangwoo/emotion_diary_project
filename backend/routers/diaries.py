@@ -11,10 +11,50 @@ router = APIRouter()
 
 @router.post("/diaries")
 def create_diary(req: DiaryCreate, db: Session = Depends(get_db)):
-    # HuggingFace API로 감정 분석
+    import re
+
+    clean = req.content.strip()
+
+    # =============================
+    # 🚨 입력 검증 로직 (복붙용)
+    # =============================
+
+    # 1) 입력이 너무 짧음
+    if len(clean) < 3:
+        raise HTTPException(
+            status_code=400,
+            detail="내용이 너무 짧습니다. 최소 3글자 이상 작성해주세요."
+        )
+
+    # 2) 숫자만 입력됨
+    if clean.isdigit():
+        raise HTTPException(
+            status_code=400,
+            detail="숫자만 입력된 경우 감정 분석이 불가능합니다. 문장을 작성해주세요."
+        )
+
+    # 3) 특수문자만 입력됨
+    if re.fullmatch(r"[^A-Za-z가-힣0-9]+", clean):
+        raise HTTPException(
+            status_code=400,
+            detail="특수문자만 포함된 내용은 감정 분석이 어렵습니다. 문장을 작성해주세요."
+        )
+
+    # 4) 반복문자 (예: ㅋㅋㅋㅋ, ㅎㅎㅎㅎ, aaa, 1111 등)
+    if re.fullmatch(r"(.)\1{3,}", clean):
+        raise HTTPException(
+            status_code=400,
+            detail="동일 문자가 반복된 입력은 감정 분석이 어렵습니다. 문장을 작성해주세요."
+        )
+
+    # =============================
+    # 🔥 HuggingFace 감정 분석 실행
+    # =============================
+
     emotion_result = analyze_emotion(EmotionAnalyze(content=req.content))
     emotion = emotion_result["primary_emotion"]
 
+    # DB 저장
     new_diary = Diary(
         user_id=req.user_id,
         title=req.title,
@@ -31,6 +71,7 @@ def create_diary(req: DiaryCreate, db: Session = Depends(get_db)):
         "id": new_diary.id,
         "emotion": emotion
     }
+
 
 
 @router.get("/diaries/{diary_id}")
