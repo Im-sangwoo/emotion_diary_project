@@ -1,0 +1,28 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+
+# HuggingFace trained model folders
+kc_electra_emotion_model/
+kc_electra_emotion_model_final/
+
+# Node modules
+node_modules/
+
+# Flutter Android / iOS build
+build/
+android/
+ios/
+
+# Git
+.git/
+.gitignore
+
+# Other
+frontend/
