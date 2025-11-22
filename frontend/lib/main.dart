@@ -78,17 +78,20 @@ class _HomeScreenState extends State<HomeScreen> {
       final diariesData = await DiaryService.getAllDiaries();
       final diaries = diariesData.map((data) => Diary.fromJson(data)).toList();
 
-      // 최신 순으로 정렬하고 최대 5개만 표시
       diaries.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      if (!mounted) return;   // ← 추가
 
       setState(() {
         _recentDiaries = diaries.take(5).toList();
         _isLoadingDiaries = false;
       });
 
-      print('✅ 최근 일기 로딩 완료: ${_recentDiaries.length}개');
     } catch (e) {
       print('❌ 최근 일기 로딩 에러: $e');
+
+      if (!mounted) return;   // ← 추가
+
       setState(() {
         _recentDiaries = [];
         _isLoadingDiaries = false;
