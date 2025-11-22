@@ -103,3 +103,8 @@ def get_today_emotion(user_id: int, db: Session = Depends(get_db)):
         "emotion_count": emotion_count,
         "total_diaries_today": len(diaries)
     }
+
+@router.get("/diaries")
+def get_all_diaries(user_id: int, db: Session = Depends(get_db)):
+    diaries = db.query(Diary).filter(Diary.user_id == user_id).order_by(Diary.id.desc()).all()
+    return diaries
