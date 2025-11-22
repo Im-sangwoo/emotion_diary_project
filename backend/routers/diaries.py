@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import Diary
 from schemas.diary import DiaryCreate, DiaryUpdate
-from routers.emotion import analyze_emotion   # 🔥 HF API 사용
+from schemas.emotion import EmotionAnalyze               # ✅ 추가됨
+from routers.emotion import analyze_emotion              # HF API 사용
 
 router = APIRouter()
 
@@ -11,7 +12,7 @@ router = APIRouter()
 @router.post("/diaries")
 def create_diary(req: DiaryCreate, db: Session = Depends(get_db)):
     # 🔥 HuggingFace API로 감정 분석
-    emotion_result = analyze_emotion({"content": req.content})
+    emotion_result = analyze_emotion(EmotionAnalyze(content=req.content))   # ✅ 수정됨
     emotion = emotion_result["primary_emotion"]
 
     new_diary = Diary(
@@ -50,8 +51,8 @@ def update_diary(diary_id: int, req: DiaryUpdate, db: Session = Depends(get_db))
 
     if req.content is not None:
         diary.content = req.content
-        # 🔥 HF API로 감정 분석 업데이트
-        emotion_result = analyze_emotion({"content": req.content})
+        # 🔥 여기서도 EmotionAnalyze로 감싸야 함
+        emotion_result = analyze_emotion(EmotionAnalyze(content=req.content))   # ✅ 수정됨
         diary.primary_emotion = emotion_result["primary_emotion"]
 
     db.commit()

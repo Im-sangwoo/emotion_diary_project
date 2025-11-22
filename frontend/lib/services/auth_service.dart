@@ -5,7 +5,7 @@ import 'dart:convert';
 import '../models/user.dart';
 
 class AuthService {
-  static const String baseUrl = 'https://obscuredly-trypanosomic-adah.ngrok-free.dev';
+  static const String baseUrl = "https://emotiondiaryproject-production.up.railway.app";
 
   static final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile', 'openid'],
