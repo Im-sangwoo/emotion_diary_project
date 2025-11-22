@@ -5,39 +5,34 @@ from pydantic import BaseModel
 
 router = APIRouter(prefix="/emotion")
 
-HF_API_URL = "https://api-inference.huggingface.co/models/sangwo0/kc_electra_emotion_model_final"
+HF_API_URL = "https://router.huggingface.co/route"
 HF_TOKEN = os.getenv("HF_TOKEN")
 
-headers = {"Authorization": f"Bearer {HF_TOKEN}"}
-
-# HuggingFace LABEL_0 ~ LABEL_5 → 너의 감정 라벨 매핑
-LABELS = ["기쁨", "분노", "슬픔", "놀람", "중립", "불만"]
+headers = {
+    "Authorization": f"Bearer {HF_TOKEN}",
+    "Content-Type": "application/json"
+}
 
 class EmotionAnalyze(BaseModel):
     content: str
 
 @router.post("/analyze")
 def analyze_emotion(req: EmotionAnalyze):
-    payload = {"inputs": req.content}
-
-    response = requests.post(
-        HF_API_URL,
-        headers=headers,
-        json=payload,
-        timeout=15
-    )
-    result = response.json()
+    payload = {
+        "model": "sangwo0/kc_electra_emotion_model_final",   # 모델 이름
+        "inputs": req.content
+    }
 
     try:
-        top = result[0][0]   # 예: {"label": "LABEL_2", "score": 0.82}
+        response = requests.post(HF_API_URL, headers=headers, json=payload, timeout=20)
 
-        raw_label = top["label"]              # "LABEL_2"
-        idx = int(raw_label.split("_")[1])    # 2
-        mapped_emotion = LABELS[idx]          # LABEL_2 → "슬픔"
+        # Router는 리스트를 그대로 반환함
+        result = response.json()
+        top = result[0][0]
 
         return {
-            "primary_emotion": mapped_emotion,
-            "score": float(top["score"])
+            "primary_emotion": top.get("label", "중립"),
+            "score": float(top.get("score", 0))
         }
 
     except Exception as e:
