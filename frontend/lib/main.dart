@@ -91,7 +91,6 @@ class _HomeScreenState extends State<HomeScreen> {
       print('❌ 최근 일기 로딩 에러: $e');
 
       if (!mounted) return;   // ← 추가
-ㅇㄴ
       setState(() {
         _recentDiaries = [];
         _isLoadingDiaries = false;
