@@ -74,18 +74,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       print('🔄 최근 일기 로딩 시작...');
-      
+
       final diariesData = await DiaryService.getAllDiaries();
       final diaries = diariesData.map((data) => Diary.fromJson(data)).toList();
-      
+
       // 최신 순으로 정렬하고 최대 5개만 표시
       diaries.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      
+
       setState(() {
         _recentDiaries = diaries.take(5).toList();
         _isLoadingDiaries = false;
       });
-      
+
       print('✅ 최근 일기 로딩 완료: ${_recentDiaries.length}개');
     } catch (e) {
       print('❌ 최근 일기 로딩 에러: $e');
@@ -99,7 +99,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final user = AuthService.currentUser;
-    
+
     return Scaffold(
       appBar: AppBar(
         title: Text('감정 다이어리'),
@@ -132,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                 );
-                
+
                 if (shouldLogout == true) {
                   await AuthService.signOut();
                   Navigator.of(context).pushReplacementNamed('/');
@@ -284,9 +284,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-            
+
             SizedBox(height: 16),
-            
+
             // 오늘의 감정 카드 - 백엔드 API: GET /api/emotion/today
             Container(
               width: double.infinity,
@@ -323,9 +323,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            
+
             SizedBox(height: 24),
-            
+
             // 빠른 액션 버튼들
             Row(
               children: [
@@ -337,7 +337,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         context,
                         MaterialPageRoute(builder: (context) => DiaryWriteScreen()),
                       );
-                      
+
                       // 일기 작성 완료 후 목록 새로고침
                       if (result == true) {
                         _loadRecentDiaries();
@@ -374,9 +374,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            
+
             SizedBox(height: 24),
-            
+
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -392,9 +392,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
               ],
             ),
-            
+
             SizedBox(height: 16),
-            
+
             // 최근 일기 목록 (실제 API 데이터 사용)
             if (_isLoadingDiaries)
               Center(
@@ -509,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> {
             context,
             MaterialPageRoute(builder: (context) => DiaryWriteScreen()),
           );
-          
+
           // 일기 작성 완료 후 목록 새로고침
           if (result == true) {
             _loadRecentDiaries();
@@ -563,9 +563,9 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
                 style: TextStyle(fontWeight: FontWeight.w500),
               ),
             ),
-            
+
             SizedBox(height: 20),
-            
+
             Expanded(
               child: Container(
                 width: double.infinity,
@@ -585,9 +585,9 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
                 ),
               ),
             ),
-            
+
             SizedBox(height: 16),
-            
+
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -626,10 +626,10 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
     }
 
     setState(() => _isAnalyzing = true);
-    
+
     try {
       print('📝 일기 저장 및 감정 분석 시작...');
-      
+
       final currentUser = AuthService.currentUser;
       if (currentUser == null) {
         throw Exception('로그인이 필요합니다');
@@ -648,11 +648,11 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
 
       // 2. 감정 분석 요청 (실제 API 호출)
       final analysisResult = await DiaryService.analyzeEmotion(diaryContent);
-      
+
       print('✅ 일기 저장 및 분석 완료');
-      
+
       setState(() => _isAnalyzing = false);
-      
+
       // 분석 결과 화면으로 이동 (결과 데이터 전달)
       Navigator.push(
         context,
@@ -674,20 +674,26 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
 
       // 성공 시 홈 화면으로 돌아가면서 새로고침 신호 전달
       Navigator.of(context).pop(true);
-      
+
     } catch (e) {
       print('❌ 일기 저장/분석 에러: $e');
-      
+
       setState(() => _isAnalyzing = false);
-      
+
+      // 백엔드에서 보낸 에러 메시지 그대로 보여주기
+      final message = e.toString()
+          .replaceAll("Exception:", "")
+          .replaceAll("Unhandled Exception:", "")
+          .trim();
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('오류가 발생했습니다: ${e.toString()}'),
+          content: Text(message),
           backgroundColor: Colors.red,
         ),
       );
     }
-  }
+    }
 
   @override
   void dispose() {
@@ -700,7 +706,7 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
 class AnalysisScreen extends StatelessWidget {
   final Map<String, dynamic>? analysisResult;
   final String? diaryContent;
-  
+
   const AnalysisScreen({
     super.key,
     this.analysisResult,
@@ -750,9 +756,9 @@ class AnalysisScreen extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             SizedBox(height: 24),
-            
+
             // 감정 분포 차트
             Card(
               child: Padding(
@@ -774,9 +780,9 @@ class AnalysisScreen extends StatelessWidget {
                 ),
               ),
             ),
-            
+
             SizedBox(height: 16),
-            
+
             // 키워드 분석 - 백엔드 데이터: keywords 배열
             Card(
               child: Padding(
@@ -799,9 +805,9 @@ class AnalysisScreen extends StatelessWidget {
                 ),
               ),
             ),
-            
+
             SizedBox(height: 24),
-            
+
             // AI 피드백 받기 버튼 - 백엔드 API: POST /api/feedback/generate
             SizedBox(
               width: double.infinity,

@@ -73,12 +73,20 @@ class DiaryService {
       print('✍️ 일기 작성 응답: ${response.statusCode}');
       print('✍️ 응답 내용: ${response.body}');
 
-      return response.statusCode == 201 || response.statusCode == 200;
+      // 🚨 백엔드에서 보낸 에러 메시지를 그대로 UI에 띄우기 위해 throw
+      if (response.statusCode >= 400) {
+        final error = jsonDecode(response.body);
+
+        throw Exception(error['detail'] ?? "알 수 없는 오류가 발생했습니다.");
+      }
+
+      return true;
     } catch (e) {
       print('❌ 일기 작성 에러: $e');
-      return false;
+      throw e; // ❗ 여기서 다시 던져야 화면에서 잡을 수 있음
     }
   }
+
   static Future<bool> deleteDiary(int diaryId) async {
     try {
       print('🗑️ 일기 삭제 시작: $diaryId');
