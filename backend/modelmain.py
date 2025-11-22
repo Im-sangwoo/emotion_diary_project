@@ -1,11 +1,15 @@
+import os
 from fastapi import APIRouter
 import requests
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/emotion")
 
-HF_API_URL = "https://api-inference.huggingface.co/models/sangwo0/kc_electra_emotion_model_final"
-HF_TOKEN = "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"  # 여기에 너의 토큰 넣기
+# 새로운 HuggingFace Router API
+HF_API_URL = "https://router.huggingface.co/models/sangwo0/kc_electra_emotion_model_final"
+
+# 환경변수에서 HF_TOKEN 읽기
+HF_TOKEN = os.getenv("HF_TOKEN")
 
 headers = {"Authorization": f"Bearer {HF_TOKEN}"}
 
@@ -18,17 +22,15 @@ class EmotionAnalyze(BaseModel):
 def analyze_emotion(req: EmotionAnalyze):
     payload = {"inputs": req.content}
 
-    response = requests.post(HF_API_URL, headers=headers, json=payload)
+    # timeout 추가 (필수: HF response 느려서 Railway timeout 방지)
+    response = requests.post(HF_API_URL, headers=headers, json=payload, timeout=10)
     result = response.json()
 
-    # HuggingFace 결과 예시:
-    # [[{"label": "기쁨", "score": 0.98}, ...]]
     try:
-        top = result[0][0]  # 가장 높은 감정 하나 가져오기
+        top = result[0][0]
         return {
             "primary_emotion": top["label"],
             "score": float(top["score"])
         }
-    except Exception as e:
-        print("HuggingFace API error:", e)
+    except:
         return {"primary_emotion": "중립", "score": 0}

@@ -1,5 +1,11 @@
 fastapi
 uvicorn
 sqlalchemy
-psycopg2-binary
+pydantic
 python-dotenv
+psycopg2-binary
+requests
+google-auth
+google-auth-oauthlib
+transformers==4.30.2
+torch==2.0.1
