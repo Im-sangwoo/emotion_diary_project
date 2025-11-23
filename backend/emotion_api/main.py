@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import diaries, emotion, auth_google
+# 반드시 backend 패키지 기준으로 import!
+from backend.routers import diaries, emotion, auth_google
 
 app = FastAPI(title="Emotion Diary API")
 
-# CORS 설정
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -14,7 +15,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 라우터 등록
+# Routers
 app.include_router(diaries.router)
 app.include_router(emotion.router)
 app.include_router(auth_google.router)
