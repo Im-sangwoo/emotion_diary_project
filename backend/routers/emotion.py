@@ -2,19 +2,19 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 import os
 import requests
+import json
 
 router = APIRouter(prefix="/emotion")
 
-# 🔥 너 모델 이름은 그대로 유지 (절대 바꾸지 말 것)
+# 🔥 HF Router 엔드포인트 (공식 안내대로)
+HF_API_URL = "https://router.huggingface.co/route"
+
 MODEL_NAME = "sangwo0/kc_electra_emotion_model_final"
-
-# 🔥 HuggingFace Inference API (Router API 절대 쓰지 말 것)
-HF_API_URL = f"https://api-inference.huggingface.co/models/{MODEL_NAME}"
-
 HF_TOKEN = os.getenv("HF_TOKEN")
 
 headers = {
-    "Authorization": f"Bearer {HF_TOKEN}"
+    "Authorization": f"Bearer {HF_TOKEN}",
+    "Content-Type": "application/json",
 }
 
 class EmotionAnalyze(BaseModel):
@@ -22,32 +22,64 @@ class EmotionAnalyze(BaseModel):
 
 @router.post("/analyze")
 def analyze_emotion(req: EmotionAnalyze):
+    payload = {
+        "model": MODEL_NAME,
+        "inputs": req.content,
+    }
 
     try:
-        payload = {"inputs": req.content}
-
-        # HuggingFace 모델 호출
         response = requests.post(
             HF_API_URL,
             headers=headers,
             json=payload,
-            timeout=60
+            timeout=60,
         )
 
         print("🔥 HF RAW:", response.text)
 
-        result = response.json()
+        # JSON 파싱 단계에서 한번 더 안전하게
+        try:
+            result = response.json()
+        except json.JSONDecodeError as e:
+            print("❌ JSON Decode Error:", e)
+            return {"primary_emotion": "중립", "score": 0}
 
-        # 모델이 빈 결과(HTML/에러/503 등) 반환할 경우
-        if not isinstance(result, list) or len(result) == 0:
-            raise ValueError("HF returned empty result")
+        # ---- 응답 형태 케이스별 처리 ----
+        # 1) 에러 형태: {"error": "..."}
+        if isinstance(result, dict) and "error" in result:
+            print("❌ HF Router Error:", result["error"])
+            return {"primary_emotion": "중립", "score": 0}
 
-        # 가장 높은 score 찾기
-        top = max(result, key=lambda x: x["score"])
+        # 2) [[{label, score}, ...]] 형태 (네가 처음 주석으로 적어둔 구조)
+        if (
+            isinstance(result, list)
+            and len(result) > 0
+            and isinstance(result[0], list)
+            and len(result[0]) > 0
+            and isinstance(result[0][0], dict)
+        ):
+            candidates = result[0]
+
+        # 3) [{label, score}, ...] 형태
+        elif (
+            isinstance(result, list)
+            and len(result) > 0
+            and isinstance(result[0], dict)
+            and "score" in result[0]
+        ):
+            candidates = result
+
+        # 어떤 것도 아니면 에러 처리
+        else:
+            print("❌ Unexpected HF result format:", result)
+            return {"primary_emotion": "중립", "score": 0}
+
+        # score 가장 높은 label 선택
+        top = max(candidates, key=lambda x: x.get("score", 0))
 
         return {
             "primary_emotion": top.get("label", "중립"),
-            "score": float(top.get("score", 0))
+            "score": float(top.get("score", 0)),
         }
 
     except Exception as e:
