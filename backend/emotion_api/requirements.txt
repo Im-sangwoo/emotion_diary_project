@@ -1,3 +1,8 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:c8deba8f16553ab3f7934e4228b5948e7d9419e50889f28c1fa04d160f6309cd
-size 161
+fastapi==0.110.0
+uvicorn==0.27.1
+sqlalchemy==2.0.30
+psycopg2-binary==2.9.9
+pydantic==2.7.0
+python-dotenv==1.0.1
+requests==2.31.0
+python-multipart==0.0.9
