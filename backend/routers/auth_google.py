@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from models import User   # 네가 보여준 User 모델
+import traceback
 
 router = APIRouter(prefix="/auth")
 
@@ -68,7 +69,8 @@ async def google_login(payload: GoogleLogin, db: Session = Depends(get_db)):
                 "profile_image": user.profile_image
             }
         }
-
     except Exception as e:
-        print("Google token verify error:", e)
+        print("🔥 Google Login Error:")
+        print(e)
+        traceback.print_exc()
         raise HTTPException(status_code=401, detail="Invalid Google token")
