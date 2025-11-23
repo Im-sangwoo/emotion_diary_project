@@ -23,3 +23,11 @@ app.include_router(auth_google.router)
 @app.get("/")
 def home():
     return {"message": "Emotion API Running"}
+
+import logging
+
+@app.on_event("startup")
+def debug_routes():
+    logging.warning("📌 Registered Routes:")
+    for route in app.routes:
+        logging.warning(f" - {route.path}  ({route.name})")
