@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import diaries, emotion, auth_google
+
+# 반드시 backend.routers 로 import
+from backend.routers import diaries, emotion, auth_google
 
 app = FastAPI(title="Emotion Diary API")
 
