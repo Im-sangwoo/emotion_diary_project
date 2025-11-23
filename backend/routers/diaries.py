@@ -1,8 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from backend.emotion_api.database import get_db
-
-from models import Diary
+from database import get_db        # ← 수정됨
+from models import Diary         
 from schemas.diary import DiaryCreate, DiaryUpdate
 from schemas.emotion import EmotionAnalyze      
 from routers.emotion import analyze_emotion    
