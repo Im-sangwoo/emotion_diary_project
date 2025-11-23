@@ -5,15 +5,16 @@ import requests
 
 router = APIRouter(prefix="/emotion")
 
-# Hugging Face Router API
-HF_API_URL = "https://router.huggingface.co/route"
+# 🔥 너 모델 이름은 그대로 유지 (절대 바꾸지 말 것)
+MODEL_NAME = "sangwo0/kc_electra_emotion_model_final"
 
-# 환경변수에서 토큰 불러오기 (Railway에 HF_TOKEN 추가해야 함)
+# 🔥 HuggingFace Inference API (Router API 절대 쓰지 말 것)
+HF_API_URL = f"https://api-inference.huggingface.co/models/{MODEL_NAME}"
+
 HF_TOKEN = os.getenv("HF_TOKEN")
 
 headers = {
-    "Authorization": f"Bearer {HF_TOKEN}",
-    "Content-Type": "application/json"
+    "Authorization": f"Bearer {HF_TOKEN}"
 }
 
 class EmotionAnalyze(BaseModel):
@@ -21,24 +22,28 @@ class EmotionAnalyze(BaseModel):
 
 @router.post("/analyze")
 def analyze_emotion(req: EmotionAnalyze):
-    payload = {
-        "model": "sangwo0/kc_electra_emotion_model_final",  # 모델 이름
-        "inputs": req.content
-    }
 
     try:
-        response = requests.post(HF_API_URL, headers=headers, json=payload, timeout=20)
+        payload = {"inputs": req.content}
+
+        # HuggingFace 모델 호출
+        response = requests.post(
+            HF_API_URL,
+            headers=headers,
+            json=payload,
+            timeout=60
+        )
+
+        print("🔥 HF RAW:", response.text)
+
         result = response.json()
 
-        # HF Router는 아래 형태로 결과 반환
-        # [
-        #     [
-        #         {"label": "긍정", "score": 0.92},
-        #         {"label": "중립", "score": 0.07},
-        #         {"label": "부정", "score": 0.01}
-        #     ]
-        # ]
-        top = result[0][0]
+        # 모델이 빈 결과(HTML/에러/503 등) 반환할 경우
+        if not isinstance(result, list) or len(result) == 0:
+            raise ValueError("HF returned empty result")
+
+        # 가장 높은 score 찾기
+        top = max(result, key=lambda x: x["score"])
 
         return {
             "primary_emotion": top.get("label", "중립"),
