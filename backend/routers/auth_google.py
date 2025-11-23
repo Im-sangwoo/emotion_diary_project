@@ -24,23 +24,42 @@ class GoogleLogin(BaseModel):
 
 @router.post("/google")
 async def google_login(payload: GoogleLogin, db: Session = Depends(get_db)):
+
+    print("➤ /auth/google 요청 도착")
+
+    # 1) id_token 검증 단계
     try:
-        # 1. Google Token 검증
+        print("➤ Google Token 검증 시작")
+
         id_info = id_token.verify_oauth2_token(
             payload.id_token,
             requests.Request(),
             GOOGLE_CLIENT_ID
         )
 
-        google_email = id_info["email"]
-        google_name = id_info.get("name", "사용자")    # 이름 없는 경우 대비
-        picture = id_info.get("picture")
+        print("✔ Google Token 검증 성공")
+        print("id_info:", id_info)
 
-        # 2. DB에서 email 기반으로 유저 조회 (google_id 대신 email 사용)
+    except Exception as e:
+        print("❌ Google Token 검증 실패:", e)
+        traceback.print_exc()
+        raise HTTPException(status_code=401, detail=f"Google token invalid: {str(e)}")
+
+    # 2) 유저 정보 추출
+    try:
+        google_email = id_info["email"]
+        google_name = id_info.get("name", "사용자")
+        picture = id_info.get("picture")
+    except Exception as e:
+        print("❌ id_info 파싱 실패:", e)
+        raise HTTPException(status_code=500, detail="Failed to parse id_info")
+
+    # 3) DB 조회/생성
+    try:
         user = db.query(User).filter(User.email == google_email).first()
 
-        # 3. 신규 유저라면 생성
         if not user:
+            print("➤ 신규 유저 생성:", google_email)
             user = User(
                 name=google_name,
                 email=google_email,
@@ -49,27 +68,33 @@ async def google_login(payload: GoogleLogin, db: Session = Depends(get_db)):
             db.add(user)
             db.commit()
             db.refresh(user)
+    except Exception as e:
+        print("❌ DB 처리 중 오류:", e)
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"DB error: {str(e)}")
 
-        # 4. JWT 발급
+    # 4) JWT 발급
+    try:
         jwt_payload = {
-            "user_id": user.id,    # 여기에 user.id 포함해야 Flutter가 user_id 저장 가능
+            "user_id": user.id,
             "email": user.email,
             "exp": int(time.time()) + (60 * 60 * 24),
         }
 
         token = jwt.encode(jwt_payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
-        # 5. 최종 응답 (🔥 user.id 반드시 포함)
-        return {
-            "jwt_token": token,
-            "user": {
-                "id": user.id,              # ← Flutter가 필요함
-                "name": user.name,
-                "email": user.email,
-                "profile_image": user.profile_image
-            }
-        }
     except Exception as e:
-        print("🔥 Google Login Error:", e)
+        print("❌ JWT 생성 중 오류:", e)
         traceback.print_exc()
-        raise HTTPException(status_code=401, detail="Invalid Google token")
+        raise HTTPException(status_code=500, detail="JWT creation failed")
+
+    # 성공 응답
+    return {
+        "jwt_token": token,
+        "user": {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "profile_image": user.profile_image
+        }
+    }
