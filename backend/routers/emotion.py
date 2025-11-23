@@ -1,40 +1,53 @@
-import os
 from fastapi import APIRouter
-import requests
 from pydantic import BaseModel
+from transformers import AutoTokenizer, ElectraForSequenceClassification
+import torch
 
 router = APIRouter(prefix="/emotion")
 
-HF_API_URL = "https://router.huggingface.co/route"
-HF_TOKEN = os.getenv("HF_TOKEN")
+# 로컬 모델 경로
+MODEL_PATH = "emotion_api/kc_electra_emotion_model_final"
 
-headers = {
-    "Authorization": f"Bearer {HF_TOKEN}",
-    "Content-Type": "application/json"
-}
+# 서버 시작 시 1번만 모델 로딩
+tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH)
+model = ElectraForSequenceClassification.from_pretrained(MODEL_PATH)
+model.eval()
+
+# 학습할 때 사용한 라벨 순서 넣기
+LABELS = ["부정", "중립", "긍정"]  # 필요하면 바꿔줄게
 
 class EmotionAnalyze(BaseModel):
     content: str
 
 @router.post("/analyze")
 def analyze_emotion(req: EmotionAnalyze):
-    payload = {
-        "model": "sangwo0/kc_electra_emotion_model_final",   # 모델 이름
-        "inputs": req.content
-    }
 
     try:
-        response = requests.post(HF_API_URL, headers=headers, json=payload, timeout=20)
+        # 입력 문장 토큰화
+        inputs = tokenizer(
+            req.content,
+            return_tensors="pt",
+            truncation=True,
+            padding=True,
+            max_length=128
+        )
 
-        # Router는 리스트를 그대로 반환함
-        result = response.json()
-        top = result[0][0]
+        # 모델 추론
+        with torch.no_grad():
+            outputs = model(**inputs)
+            logits = outputs.logits
+            probs = torch.softmax(logits, dim=-1)[0]
+
+        # 예측 감정
+        top_idx = torch.argmax(probs).item()
+        primary_emotion = LABELS[top_idx]
+        score = float(probs[top_idx])
 
         return {
-            "primary_emotion": top.get("label", "중립"),
-            "score": float(top.get("score", 0))
+            "primary_emotion": primary_emotion,
+            "score": score
         }
 
     except Exception as e:
-        print("Emotion error:", e)
+        print("Emotion Error:", e)
         return {"primary_emotion": "중립", "score": 0}

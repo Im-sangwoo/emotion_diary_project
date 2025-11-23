@@ -1,13 +1,3 @@
-fastapi
-uvicorn
-sqlalchemy
-pydantic
-python-dotenv
-psycopg2-binary
-requests
-google-auth
-google-auth-oauthlib
-transformers==4.30.2
-torch==2.0.1
-python-jose[cryptography]
-
+version https://git-lfs.github.com/spec/v1
+oid sha256:171476a6e891626e465c2b902560d9e2d34c72d96e399843fa55ef1037bcf97a
+size 182

@@ -1,14 +1,3 @@
-{
-  "name": "flutter-proxy-server",
-  "version": "1.0.0",
-  "description": "Simple proxy server for Flutter development",
-  "main": "server.js",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "dependencies": {
-    "express": "^4.18.2",
-    "http-proxy-middleware": "^2.0.6",
-    "cors": "^2.8.5"
-  }
-}
+version https://git-lfs.github.com/spec/v1
+oid sha256:5bd58f284da3a220494d51f31361dbbaf35e0c29a39829f2fef444ae9ecbccc0
+size 319
