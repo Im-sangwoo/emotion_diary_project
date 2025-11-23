@@ -8,4 +8,4 @@ RUN pip install --no-cache-dir -r backend/emotion_api/requirements.txt
 
 ENV PYTHONPATH="/app/backend"
 
-CMD ["uvicorn", "--factory", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "backend.emotion_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
