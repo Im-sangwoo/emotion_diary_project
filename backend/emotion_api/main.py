@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import diaries, emotion, auth_google
+# 🔥 절대 경로로 임포트
+from backend.routers import diaries, emotion, auth_google
 
 app = FastAPI(title="Emotion Diary API")
 
@@ -18,6 +19,7 @@ app.add_middleware(
 app.include_router(diaries.router)
 app.include_router(emotion.router)
 app.include_router(auth_google.router)
+
 
 @app.get("/")
 def home():
