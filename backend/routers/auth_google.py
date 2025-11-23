@@ -70,7 +70,6 @@ async def google_login(payload: GoogleLogin, db: Session = Depends(get_db)):
             }
         }
     except Exception as e:
-        print("🔥 Google Login Error:")
-        print(e)
+        print("🔥 Google Login Error:", e)
         traceback.print_exc()
         raise HTTPException(status_code=401, detail="Invalid Google token")

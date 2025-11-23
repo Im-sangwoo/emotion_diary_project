@@ -19,6 +19,7 @@ class AuthService {
   static User? get currentUser => _currentUser;
 
   // Google 로그인
+  // Google 로그인
   static Future<User?> signInWithGoogle() async {
     try {
       print('🔐 Google 로그인 시작');
@@ -37,30 +38,31 @@ class AuthService {
         return null;
       }
 
-      // 백엔드 로그인
       final response = await http.post(
         Uri.parse("$baseUrl/auth/google"),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({"id_token": idToken}),
       );
 
-      print("📥 서버 응답: ${response.statusCode}");
+      // 🔥🔥 서버 상세 로그 출력
+      print("📡 요청 URL: $baseUrl/auth/google");
+      print("📤 요청 Body: ${jsonEncode({"id_token": idToken})}");
+      print("📥 응답 코드: ${response.statusCode}");
+      print("📥 응답 Body: ${response.body}");
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         print("🔥 서버 응답 전체: $data");
+
         AuthService.currentUserId = data['user']['id'];
         print("🔐 저장된 user_id: ${AuthService.currentUserId}");
 
-        // JWT 저장
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('jwt_token', data['jwt_token']);
 
-        // User 객체 생성
         _currentUser = User.fromJson(data['user']);
         await prefs.setString('user_data', jsonEncode(_currentUser!.toJson()));
 
-        // 🔥 user_id 저장
         currentUserId = data['user']['id'];
         print("🔐 저장된 user_id: $currentUserId");
 
@@ -69,8 +71,9 @@ class AuthService {
 
       print("❌ 서버 로그인 실패: ${response.statusCode}");
       return null;
-    } catch (e) {
+    } catch (e, stack) {
       print("❌ 로그인 오류: $e");
+      print(stack);
       return null;
     }
   }
