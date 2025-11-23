@@ -6,9 +6,8 @@ from jose import jwt
 import time
 from sqlalchemy.orm import Session
 
-from backend.emotion_api.database import get_db
-from backend.emotion_api.models import User
-
+from database import get_db
+from models import User   # 네가 보여준 User 모델
 import traceback
 
 router = APIRouter(prefix="/auth")
