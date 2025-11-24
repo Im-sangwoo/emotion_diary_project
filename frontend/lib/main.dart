@@ -60,10 +60,38 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Diary> _recentDiaries = [];
   bool _isLoadingDiaries = true;
 
+// ★ 오늘 감정 데이터 추가
+  String _todayEmotion = "로딩 중...";
+  String _todayEmoji = "⏳";
+
+
+
   @override
   void initState() {
     super.initState();
     _loadRecentDiaries();
+    _loadTodayEmotion();   // ★ 추가
+  }
+
+
+  Future<void> _loadTodayEmotion() async {
+    try {
+      final emotionData = await DiaryService.getTodayEmotion();
+
+      if (!mounted) return;
+
+      setState(() {
+        _todayEmotion = emotionData["emotion"] ?? "분석 없음";
+        _todayEmoji = emotionData["emoji"] ?? "😐";
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _todayEmotion = "불러오기 실패";
+        _todayEmoji = "❌";
+      });
+    }
   }
 
   // 최근 일기 목록 로드 (실제 API 호출)
@@ -310,7 +338,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    '😊 긍정적',
+                    '$_todayEmoji $_todayEmotion',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 24,
@@ -319,9 +347,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    '전반적으로 밝은 하루를 보내고 계시네요!',
+                    '당신의 하루 감정을 분석했어요!',
                     style: TextStyle(color: Colors.white70, fontSize: 14),
                   ),
+
                 ],
               ),
             ),
@@ -426,6 +455,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               )
+
+
             else ..._recentDiaries.map((diary) {
                 return Dismissible(
                   key: Key(diary.id.toString()),
