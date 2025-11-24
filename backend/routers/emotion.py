@@ -4,6 +4,8 @@ import os
 import requests
 import json
 from database import get_db
+from sqlalchemy.orm import Session
+
 
 router = APIRouter(prefix="/emotion")
 
