@@ -5,7 +5,7 @@ import 'services/user_service.dart';
 import 'models/diary.dart';
 import 'widgets/auth_wrapper.dart';
 import 'screens/login_screen.dart';
-
+import 'screens/weekly_emotion_chart.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(EmotionDiaryApp());
@@ -62,9 +62,6 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Diary> _recentDiaries = [];
   bool _isLoadingDiaries = true;
 
-// ★ 오늘 감정 데이터 추가
-  String _todayEmotion = "로딩 중...";
-  String _todayEmoji = "⏳";
 
 
 
@@ -72,29 +69,10 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadRecentDiaries();
-    _loadTodayEmotion();   // ★ 추가
   }
 
 
-  Future<void> _loadTodayEmotion() async {
-    try {
-      final emotionData = await DiaryService.getTodayEmotion();
 
-      if (!mounted) return;
-
-      setState(() {
-        _todayEmotion = emotionData["emotion"] ?? "분석 없음";
-        _todayEmoji = emotionData["emoji"] ?? "😐";
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _todayEmotion = "불러오기 실패";
-        _todayEmoji = "❌";
-      });
-    }
-  }
 
   // 최근 일기 목록 로드 (실제 API 호출)
   Future<void> _loadRecentDiaries() async {
@@ -319,45 +297,30 @@ class _HomeScreenState extends State<HomeScreen> {
 
             SizedBox(height: 16),
 
-            // 오늘의 감정 카드 - 백엔드 API: GET /api/emotion/today
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.blue.shade300, Colors.purple.shade300],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+              SizedBox(height: 24),
+
+              Card(
+                elevation: 3,
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '최근 7일 감정 변화',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                      SizedBox(height: 16),
+                      SizedBox(
+                        height: 250,
+                        child: WeeklyEmotionChart(),  // ← 새 차트 추가
+                      ),
+                    ],
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(16),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '오늘의 감정',
-                    style: TextStyle(color: Colors.white, fontSize: 18),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    '$_todayEmoji $_todayEmotion',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '당신의 하루 감정을 분석했어요!',
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
-                  ),
 
-                ],
-              ),
-            ),
 
-            SizedBox(height: 24),
 
             // 빠른 액션 버튼들
             Row(

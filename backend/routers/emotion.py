@@ -6,7 +6,7 @@ import json
 
 from database import get_db
 from sqlalchemy import func
-from datetime import date
+from datetime import date, timedelta
 
 from models import Diary
 
@@ -57,29 +57,19 @@ def analyze_emotion(req: EmotionAnalyze):
     # 기본
     return {"primary_emotion": "중립", "score": 0.50}
 
-@router.get("/today")
-def get_today_emotion(db: Session = Depends(get_db)):
+@router.get("/stats/weekly")
+def get_weekly_emotion_stats(db: Session = Depends(get_db)):
     today = date.today()
+    start = today - timedelta(days=6)
 
-    diary = (
-        db.query(Diary)
-        .filter(func.date(Diary.created_at) == today)
-        .order_by(Diary.id.desc())
-        .first()
+    rows = (
+        db.query(Diary.created_at, Diary.emotion)
+        .filter(func.date(Diary.created_at) >= start)
+        .order_by(Diary.created_at.asc())
+        .all()
     )
 
-    if diary is None:
-        return {
-            "emotion": None,
-            "emoji": "🙂",
-            "message": "오늘 작성된 일기가 아직 없어요."
-        }
-
-    emotion = diary.emotion or "중립"
-    emoji = diary.emotion_emoji or "🙂"
-
     return {
-        "emotion": emotion,
-        "emoji": emoji,
-        "message": EMOTION_TEXT.get(emotion, "오늘 하루도 수고했어요!")
+        "days": [str(r.created_at.date()) for r in rows],
+        "emotions": [r.emotion for r in rows]
     }
