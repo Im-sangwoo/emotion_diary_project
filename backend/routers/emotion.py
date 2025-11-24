@@ -41,3 +41,10 @@ def analyze_emotion(req: EmotionAnalyze):
 
     # 기본
     return {"primary_emotion": "중립", "score": 0.50}
+
+@router.get("/today")
+def get_today_emotion():
+    return {
+        "emotion": "기쁨",
+        "emoji": "😊"
+    }
