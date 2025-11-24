@@ -5,7 +5,7 @@ import requests
 import json
 
 from database import get_db
-from sqlalchemy.orm import Session
+from sqlalchemy import func
 from datetime import date
 
 from models import Diary
@@ -63,7 +63,7 @@ def get_today_emotion(db: Session = Depends(get_db)):
 
     diary = (
         db.query(Diary)
-        .filter(Diary.created_at.date() == today)
+        .filter(func.date(Diary.created_at) == today)
         .order_by(Diary.id.desc())
         .first()
     )
