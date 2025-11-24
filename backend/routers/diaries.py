@@ -169,14 +169,18 @@ def delete_diary(diary_id: int, db: Session = Depends(get_db)):
 
 @router.get("/emotion/today/{user_id}")
 def get_today_emotion(user_id: int, db: Session = Depends(get_db)):
-    from datetime import date
+    from datetime import datetime,date, time
 
     today = date.today()
 
+    start = datetime.combine(today, time(0, 0, 0))   # 00:00:00
+
+    end   = datetime.combine(today, time(23, 59, 59)) # 23:59:59
+
     diaries = db.query(Diary).filter(
         Diary.user_id == user_id,
-        Diary.created_at >= today.strftime("%Y-%m-%d 00:00:00"),
-        Diary.created_at <= today.strftime("%Y-%m-%d 23:59:59"),
+        Diary.created_at >= start,
+        Diary.created_at <= end,
     ).all()
 
     if not diaries:
