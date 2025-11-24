@@ -29,6 +29,8 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
     try {
       final data = await DiaryService.getWeeklyEmotion(userId);
 
+      if (!mounted) return;   // ← 추가
+
       setState(() {
         _days = (data["days"] as List?)?.cast<String>() ?? [];
         _emotions = (data["emotions"] as List?)?.cast<String>() ?? [];
@@ -49,11 +51,15 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
 
         _loading = false;
       });
+
     } catch (e) {
+      if (!mounted) return;   // ← 추가
+
       print("❌ 주간 감정 로드 실패: $e");
       setState(() => _loading = false);
     }
   }
+
 
   double emotionToValue(String emotion) {
     switch (emotion) {
