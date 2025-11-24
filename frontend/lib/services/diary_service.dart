@@ -138,16 +138,15 @@ class DiaryService {
   }
 
   static Future<Map<String, dynamic>> getTodayEmotion() async {
-    final url = Uri.parse("$baseUrl/emotion/today");
-
-    final response = await http.get(url, headers: {
-      "Content-Type": "application/json",
-    });
+    final response = await http.get(
+      Uri.parse('$baseUrl/emotion/today'),
+      headers: {'Content-Type': 'application/json'},
+    );
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     } else {
-      throw Exception("오늘 감정 불러오기 실패: ${response.body}");
+      throw Exception("오늘의 감정을 가져오지 못했습니다");
     }
   }
 }

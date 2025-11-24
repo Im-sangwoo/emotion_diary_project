@@ -49,6 +49,8 @@ class EmotionDiaryApp extends StatelessWidget {
   }
 }
 
+
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 

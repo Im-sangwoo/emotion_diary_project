@@ -17,6 +17,15 @@ headers = {
     "Content-Type": "application/json",
 }
 
+
+EMOTION_TEXT = {
+    "기쁨": "전반적으로 밝은 하루를 보내고 계시네요!",
+    "슬픔": "감정이 많이 지치셨네요. 오늘 하루 힘들었죠?",
+    "분노": "화가 나는 일이 있었군요. 감정을 잘 다독여주세요.",
+    "불안": "마음이 많이 불안하신가요? 천천히 숨을 고르세요.",
+    "중립": "평온한 하루를 보냈어요.",
+}
+
 class EmotionAnalyze(BaseModel):
     content: str
 
@@ -43,8 +52,28 @@ def analyze_emotion(req: EmotionAnalyze):
     return {"primary_emotion": "중립", "score": 0.50}
 
 @router.get("/today")
-def get_today_emotion():
+def get_today_emotion(db: Session = Depends(get_db)):
+    today = date.today()
+
+    diary = (
+        db.query(Diary)
+        .filter(Diary.created_at.date() == today)
+        .order_by(Diary.id.desc())
+        .first()
+    )
+
+    if diary is None:
+        return {
+            "emotion": None,
+            "emoji": "🙂",
+            "message": "오늘 작성된 일기가 아직 없어요."
+        }
+
+    emotion = diary.emotion or "중립"
+    emoji = diary.emotion_emoji or "🙂"
+
     return {
-        "emotion": "기쁨",
-        "emoji": "😊"
+        "emotion": emotion,
+        "emoji": emoji,
+        "message": EMOTION_TEXT.get(emotion, "오늘 하루도 수고했어요!")
     }
