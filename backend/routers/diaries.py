@@ -4,11 +4,62 @@ from database import get_db        # ← 수정됨
 from models import Diary         
 from schemas.diary import DiaryCreate, DiaryUpdate
 from schemas.emotion import EmotionAnalyze      
-from routers.emotion import analyze_emotion    
+   
 
 router = APIRouter()
 
+class DiaryCreateRequest(BaseModel):
+    user_id: int
+    title: str | None = None
+    content: str
 
+
+@router.post("/diaries/analyze_and_save")
+def analyze_and_save(req: DiaryCreateRequest, db: Session = Depends(get_db)):
+    from datetime import datetime
+
+    # 1) 일기 임시 저장
+    diary = Diary(
+        user_id=req.user_id,
+        title=req.title or "",
+        content=req.content,
+        primary_emotion="분석 중",
+        score=0.0,
+        created_at=datetime.utcnow()
+    )
+    db.add(diary)
+    db.commit()
+    db.refresh(diary)
+
+    # 2) 키워드 기반 감정 분석
+    text = req.content.lower()
+
+    if any(k in text for k in ["슬프", "우울", "눈물", "힘들"]):
+        emotion, score = "슬픔", 0.92
+    elif any(k in text for k in ["기쁘", "행복", "좋았", "웃음", "설렘"]):
+        emotion, score = "기쁨", 0.88
+    elif any(k in text for k in ["화나", "짜증", "빡치", "불만", "열받"]):
+        emotion, score = "분노", 0.90
+    elif any(k in text for k in ["무서", "두렵", "불안", "걱정"]):
+        emotion, score = "불안", 0.85
+    else:
+        emotion, score = "중립", 0.50
+
+    # 3) 저장된 일기에 감정 반영
+    diary.primary_emotion = emotion
+    diary.score = score
+    db.commit()
+    db.refresh(diary)
+
+    return {
+        "id": diary.id,
+        "primary_emotion": emotion,
+        "score": score,
+        "content": diary.content,
+        "created_at": diary.created_at,
+    }
+
+    
 @router.post("/diaries")
 def create_diary(req: DiaryCreate, db: Session = Depends(get_db)):
     import re
