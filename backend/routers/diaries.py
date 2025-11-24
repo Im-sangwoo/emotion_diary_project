@@ -4,7 +4,8 @@ from database import get_db        # ← 수정됨
 from models import Diary         
 from schemas.diary import DiaryCreate, DiaryUpdate
 from schemas.emotion import EmotionAnalyze      
-   
+from pydantic import BaseModel
+
 
 router = APIRouter()
 
