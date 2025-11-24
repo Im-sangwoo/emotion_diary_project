@@ -3,6 +3,7 @@ from pydantic import BaseModel
 import os
 import requests
 import json
+from database import get_db
 
 router = APIRouter(prefix="/emotion")
 
