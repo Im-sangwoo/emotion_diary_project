@@ -80,9 +80,11 @@ def analyze_and_save(req: DiaryCreateRequest, db: Session = Depends(get_db)):
 # ----------------------------
 @router.get("/stats/weekly")
 def get_weekly_emotion_stats(user_id: int, db: Session = Depends(get_db)):
+ 
     today = date.today()
-    start = today - timedelta(days=6)
+    start = today - timedelta(days=6)  # 6일 전 ~ 오늘까지 = 7일
 
+    # 해당 유저의 최근 7일 일기들만 조회
     diaries = (
         db.query(Diary)
         .filter(
@@ -93,13 +95,26 @@ def get_weekly_emotion_stats(user_id: int, db: Session = Depends(get_db)):
         .all()
     )
 
-    # 데이터 구성
-    days = [d.created_at.strftime("%Y-%m-%d") for d in diaries]
-    emotions = [d.primary_emotion for d in diaries]
-    scores = [d.score for d in diaries]
+    # 일기 없으면 빈 배열들 반환
+    if not diaries:
+        return {
+            "days": [],
+            "emotions": [],
+            "scores": [],
+        }
+
+    days = []
+    emotions = []
+    scores = []
+
+    for d in diaries:
+        days.append(d.created_at.strftime("%Y-%m-%d"))
+        emotions.append(d.primary_emotion or "분석 전")
+        # score가 None인 경우(예전 데이터, 분석 전 등) 0.0으로 처리
+        scores.append(float(d.score) if d.score is not None else 0.0)
 
     return {
         "days": days,
         "emotions": emotions,
-        "scores": scores
+        "scores": scores,
     }

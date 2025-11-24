@@ -14,7 +14,7 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
   bool _loading = true;
   List<String> _days = [];
   List<String> _emotions = [];
-  List<double> _scores = []; // 점수 기반
+  List<double> _scores = [];
 
   @override
   void initState() {
@@ -30,22 +30,31 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
       final data = await DiaryService.getWeeklyEmotion(userId);
 
       setState(() {
-        _days = data["days"]?.cast<String>() ?? [];
-        _emotions = data["emotions"]?.cast<String>() ?? [];
-        _scores = (data["scores"] as List<dynamic>?)
-            ?.map((e) => (e as num).toDouble())
-            .toList()
-            ?? [];
+        _days = (data["days"] as List?)?.cast<String>() ?? [];
+        _emotions = (data["emotions"] as List?)?.cast<String>() ?? [];
+
+        final rawScores = data["scores"];
+
+        if (rawScores is List) {
+          _scores = rawScores
+              .map((e) {
+            if (e == null) return 0.0;
+            if (e is num) return e.toDouble();
+            return 0.0;
+          })
+              .toList();
+        } else {
+          _scores = <double>[];
+        }
+
         _loading = false;
       });
-
     } catch (e) {
       print("❌ 주간 감정 로드 실패: $e");
       setState(() => _loading = false);
     }
   }
 
-  // 감정 → 그래프 숫자 변환
   double emotionToValue(String emotion) {
     switch (emotion) {
       case "기쁨":
@@ -59,7 +68,7 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
       case "슬픔":
         return 1;
       default:
-        return 0; // 분석 전 등
+        return 0; // 분석 전
     }
   }
 
@@ -77,7 +86,7 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
       LineChartData(
         minY: 0,
         maxY: 5,
-        gridData: FlGridData(show: true, drawVerticalLine: true),
+        gridData: FlGridData(show: true),
         borderData: FlBorderData(show: true),
         titlesData: FlTitlesData(
           bottomTitles: AxisTitles(
@@ -86,10 +95,7 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
               getTitlesWidget: (value, meta) {
                 int index = value.toInt();
                 if (index < 0 || index >= _days.length) return Container();
-                return Text(
-                  _days[index].substring(5), // MM-DD만 표시
-                  style: const TextStyle(fontSize: 10),
-                );
+                return Text(_days[index].substring(5), style: const TextStyle(fontSize: 10));
               },
             ),
           ),
@@ -118,15 +124,18 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
         ),
         lineBarsData: [
           LineChartBarData(
-            spots: List.generate(_days.length, (i) {
-              double v = emotionToValue(_emotions[i]);
-              return FlSpot(i.toDouble(), v);
-            }),
+            spots: List.generate(
+              _days.length,
+                  (i) => FlSpot(i.toDouble(), _scores.isNotEmpty ? _scores[i] : 0),
+            ),
             isCurved: true,
             barWidth: 3,
             color: Colors.deepPurple,
             dotData: FlDotData(show: true),
-            belowBarData: BarAreaData(show: true, color: Colors.purple.withOpacity(0.2)),
+            belowBarData: BarAreaData(
+              show: true,
+              color: Colors.purple.withOpacity(0.2),
+            ),
           ),
         ],
       ),
