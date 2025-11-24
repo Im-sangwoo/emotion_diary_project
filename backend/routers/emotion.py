@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 import os
 import requests
@@ -25,7 +25,6 @@ EMOTION_TEXT = {
     "불안": "마음이 많이 불안하신가요? 천천히 숨을 고르세요.",
     "중립": "평온한 하루를 보냈어요.",
 }
-
 class EmotionAnalyze(BaseModel):
     content: str
 
