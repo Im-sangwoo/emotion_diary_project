@@ -15,6 +15,12 @@ from models import Diary
 
 router = APIRouter(prefix="/emotion")
 
+
+class DiaryCreateRequest(BaseModel):
+    user_id: int
+    title: str | None = None
+    content: str
+
 # 🔥 HF Router 엔드포인트 (공식 안내대로)
 HF_API_URL = "https://router.huggingface.co/route"
 
