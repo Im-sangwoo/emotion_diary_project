@@ -323,53 +323,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
             // 빠른 액션 버튼들
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    // 일기 작성 화면으로 이동
-                    onPressed: () async {
-                      final result = await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => DiaryWriteScreen()),
-                      );
-
-                      // 일기 작성 완료 후 목록 새로고침
-                      if (result == true) {
-                        _loadRecentDiaries();
-                      }
-                    },
-                    icon: Icon(Icons.edit),
-                    label: Text('일기 쓰기'),
-                    style: ElevatedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => DiaryWriteScreen()),
+                        );
+                      },
+                      icon: Icon(Icons.edit),
+                      label: Text('일기 쓰기'),
                     ),
                   ),
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => AnalysisScreen()),
-                      );
-                    },
-                    icon: Icon(Icons.analytics),
-                    label: Text('감정 분석'),
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                ],
+              ),
 
             SizedBox(height: 24),
 
