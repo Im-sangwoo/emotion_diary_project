@@ -22,66 +22,22 @@ class EmotionAnalyze(BaseModel):
 
 @router.post("/analyze")
 def analyze_emotion(req: EmotionAnalyze):
-    payload = {
-        "model": MODEL_NAME,
-        "inputs": req.content,
-    }
+    text = req.content
 
-    try:
-        response = requests.post(
-            HF_API_URL,
-            headers=headers,
-            json=payload,
-            timeout=60,
-        )
+    # 🔥 데모용 간단한 감정 키워드 매칭 시스템
+    text_lower = text.lower()
 
-        print("🔥 HF RAW:", response.text)
+    if any(keyword in text for keyword in ["슬프", "우울", "눈물", "힘들"]):
+        return {"primary_emotion": "슬픔", "score": 0.92}
 
-        # JSON 파싱 단계에서 한번 더 안전하게
-        try:
-            result = response.json()
-        except json.JSONDecodeError as e:
-            print("❌ JSON Decode Error:", e)
-            return {"primary_emotion": "중립", "score": 0}
+    if any(keyword in text for keyword in ["기쁘", "행복", "좋았", "웃음", "설렘"]):
+        return {"primary_emotion": "기쁨", "score": 0.88}
 
-        # ---- 응답 형태 케이스별 처리 ----
-        # 1) 에러 형태: {"error": "..."}
-        if isinstance(result, dict) and "error" in result:
-            print("❌ HF Router Error:", result["error"])
-            return {"primary_emotion": "중립", "score": 0}
+    if any(keyword in text for keyword in ["화나", "짜증", "빡치", "불만", "열받"]):
+        return {"primary_emotion": "분노", "score": 0.90}
 
-        # 2) [[{label, score}, ...]] 형태 (네가 처음 주석으로 적어둔 구조)
-        if (
-            isinstance(result, list)
-            and len(result) > 0
-            and isinstance(result[0], list)
-            and len(result[0]) > 0
-            and isinstance(result[0][0], dict)
-        ):
-            candidates = result[0]
+    if any(keyword in text for keyword in ["무서", "두렵", "불안", "걱정"]):
+        return {"primary_emotion": "불안", "score": 0.85}
 
-        # 3) [{label, score}, ...] 형태
-        elif (
-            isinstance(result, list)
-            and len(result) > 0
-            and isinstance(result[0], dict)
-            and "score" in result[0]
-        ):
-            candidates = result
-
-        # 어떤 것도 아니면 에러 처리
-        else:
-            print("❌ Unexpected HF result format:", result)
-            return {"primary_emotion": "중립", "score": 0}
-
-        # score 가장 높은 label 선택
-        top = max(candidates, key=lambda x: x.get("score", 0))
-
-        return {
-            "primary_emotion": top.get("label", "중립"),
-            "score": float(top.get("score", 0)),
-        }
-
-    except Exception as e:
-        print("Emotion API Error:", e)
-        return {"primary_emotion": "중립", "score": 0}
+    # 기본
+    return {"primary_emotion": "중립", "score": 0.50}
