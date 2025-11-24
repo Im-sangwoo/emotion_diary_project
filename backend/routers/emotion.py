@@ -1,55 +1,52 @@
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 import os
-import requests
-import json
+from sqlalchemy.orm import Session
+from sqlalchemy import func
+from datetime import date, datetime, timedelta
 
 from database import get_db
-from sqlalchemy import func
-from datetime import date, timedelta
-from sqlalchemy.orm import Session
-
-
 from models import Diary
-
 
 router = APIRouter(prefix="/emotion")
 
 
+# ----------------------------
+# Request 모델
+# ----------------------------
 class DiaryCreateRequest(BaseModel):
     user_id: int
     title: str | None = None
     content: str
 
-# 🔥 HF Router 엔드포인트 (공식 안내대로)
-HF_API_URL = "https://router.huggingface.co/route"
 
-MODEL_NAME = "sangwo0/kc_electra_emotion_model_final"
-HF_TOKEN = os.getenv("HF_TOKEN")
+# ----------------------------
+# 데모 감정 분석
+# ----------------------------
+def simple_emotion_analysis(text: str):
+    if any(k in text for k in ["슬프", "우울", "눈물", "힘들"]):
+        return "슬픔", 0.92
+    elif any(k in text for k in ["기쁘", "행복", "좋았", "웃음", "설렘"]):
+        return "기쁨", 0.88
+    elif any(k in text for k in ["화나", "짜증", "빡치", "불만", "열받"]):
+        return "분노", 0.90
+    elif any(k in text for k in ["무서", "두렵", "불안", "걱정"]):
+        return "불안", 0.85
+    else:
+        return "중립", 0.50
 
-headers = {
-    "Authorization": f"Bearer {HF_TOKEN}",
-    "Content-Type": "application/json",
-}
 
-
-EMOTION_TEXT = {
-    "기쁨": "전반적으로 밝은 하루를 보내고 계시네요!",
-    "슬픔": "감정이 많이 지치셨네요. 오늘 하루 힘들었죠?",
-    "분노": "화가 나는 일이 있었군요. 감정을 잘 다독여주세요.",
-    "불안": "마음이 많이 불안하신가요? 천천히 숨을 고르세요.",
-    "중립": "평온한 하루를 보냈어요.",
-}
-class EmotionAnalyze(BaseModel):
-    content: str
-
+# ----------------------------
+# 1) 감정 분석 + 일기 저장 API
+# ----------------------------
 @router.post("/analyze_and_save")
 def analyze_and_save(req: DiaryCreateRequest, db: Session = Depends(get_db)):
     content = req.content
     title = req.title or ""
 
-    # 1️⃣ 일기 먼저 저장 (초기 emotion = "분석 중")
+    # 1) 일기 저장 (초기 상태)
     diary = Diary(
+        user_id=req.user_id,
         content=content,
         title=title,
         primary_emotion="분석 중",
@@ -60,27 +57,15 @@ def analyze_and_save(req: DiaryCreateRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(diary)
 
-    # 2️⃣ 감정 분석 (데모 버전 키워드 매칭)
-    text = content.lower()
+    # 2) 감정 분석
+    emotion, score = simple_emotion_analysis(content)
 
-    if any(k in content for k in ["슬프", "우울", "눈물", "힘들"]):
-        emotion, score = "슬픔", 0.92
-    elif any(k in content for k in ["기쁘", "행복", "좋았", "웃음", "설렘"]):
-        emotion, score = "기쁨", 0.88
-    elif any(k in content for k in ["화나", "짜증", "빡치", "불만", "열받"]):
-        emotion, score = "분노", 0.90
-    elif any(k in content for k in ["무서", "두렵", "불안", "걱정"]):
-        emotion, score = "불안", 0.85
-    else:
-        emotion, score = "중립", 0.50
-
-    # 3️⃣ DB에 감정 업데이트
+    # 3) 결과 업데이트
     diary.primary_emotion = emotion
     diary.score = score
     db.commit()
     db.refresh(diary)
 
-    # 4️⃣ Flutter로 반환
     return {
         "id": diary.id,
         "primary_emotion": emotion,
@@ -89,19 +74,32 @@ def analyze_and_save(req: DiaryCreateRequest, db: Session = Depends(get_db)):
         "created_at": diary.created_at,
     }
 
+
+# ----------------------------
+# 2) 최근 7일 감정 통계 API
+# ----------------------------
 @router.get("/stats/weekly")
-def get_weekly_emotion_stats(db: Session = Depends(get_db)):
+def get_weekly_emotion_stats(user_id: int, db: Session = Depends(get_db)):
     today = date.today()
     start = today - timedelta(days=6)
 
-    rows = (
-        db.query(Diary.created_at, Diary.emotion)
-        .filter(func.date(Diary.created_at) >= start)
+    diaries = (
+        db.query(Diary)
+        .filter(
+            Diary.user_id == user_id,
+            func.date(Diary.created_at) >= start
+        )
         .order_by(Diary.created_at.asc())
         .all()
     )
 
+    # 데이터 구성
+    days = [d.created_at.strftime("%Y-%m-%d") for d in diaries]
+    emotions = [d.primary_emotion for d in diaries]
+    scores = [d.score for d in diaries]
+
     return {
-        "days": [str(r.created_at.date()) for r in rows],
-        "emotions": [r.emotion for r in rows]
+        "days": days,
+        "emotions": emotions,
+        "scores": scores
     }

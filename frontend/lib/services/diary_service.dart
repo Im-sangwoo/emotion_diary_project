@@ -106,4 +106,22 @@ class DiaryService {
       return false;
     }
   }
+
+  static Future<Map<String, dynamic>> getWeeklyEmotion(int userId) async {
+    try {
+      final response = await http.get(
+        Uri.parse("$baseUrl/emotion/stats/weekly?user_id=$userId"),
+        headers: await AuthService.getAuthHeaders(),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return {};
+    } catch (e) {
+      print("❌ weekly API error: $e");
+      return {};
+    }
+  }
+
 }

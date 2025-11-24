@@ -1,6 +1,6 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import '../services/auth_service.dart';
+import '../services/diary_service.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 class WeeklyEmotionChart extends StatefulWidget {
@@ -11,110 +11,124 @@ class WeeklyEmotionChart extends StatefulWidget {
 }
 
 class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
-  List<String> days = [];
-  List<String> emotions = [];
-  bool loading = true;
-
-  // 감정 → 수치 매핑 (그래프를 위해 숫자로 바꿔야 함)
-  final Map<String, double> emotionToValue = {
-    "기쁨": 4,
-    "중립": 3,
-    "불안": 2,
-    "슬픔": 1,
-    "분노": 0,
-  };
-
-  // 수치 → 감정 라벨
-  final Map<double, String> valueToEmotion = {
-    4: "기쁨",
-    3: "중립",
-    2: "불안",
-    1: "슬픔",
-    0: "분노",
-  };
+  bool _loading = true;
+  List<String> _days = [];
+  List<String> _emotions = [];
+  List<double> _scores = []; // 점수 기반
 
   @override
   void initState() {
     super.initState();
-    fetchWeeklyStats();
+    _loadWeeklyData();
   }
 
-  Future<void> fetchWeeklyStats() async {
-    try {
-      final res = await http.get(
-        Uri.parse("http://127.0.0.1:8000/emotion/stats/weekly"),
-      );
+  Future<void> _loadWeeklyData() async {
+    final userId = AuthService.currentUserId;
+    if (userId == null) return;
 
-      final data = json.decode(res.body);
+    try {
+      final data = await DiaryService.getWeeklyEmotion(userId);
 
       setState(() {
-        days = List<String>.from(data["days"]);
-        emotions = List<String>.from(data["emotions"]);
-        loading = false;
+        _days = data["days"]?.cast<String>() ?? [];
+        _emotions = data["emotions"]?.cast<String>() ?? [];
+        _scores = (data["scores"] as List<dynamic>?)
+            ?.map((e) => (e as num).toDouble())
+            .toList()
+            ?? [];
+        _loading = false;
       });
+
     } catch (e) {
-      print("Error: $e");
-      setState(() => loading = false);
+      print("❌ 주간 감정 로드 실패: $e");
+      setState(() => _loading = false);
+    }
+  }
+
+  // 감정 → 그래프 숫자 변환
+  double emotionToValue(String emotion) {
+    switch (emotion) {
+      case "기쁨":
+        return 5;
+      case "중립":
+        return 4;
+      case "불안":
+        return 3;
+      case "분노":
+        return 2;
+      case "슬픔":
+        return 1;
+      default:
+        return 0; // 분석 전 등
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
+    if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (days.isEmpty || emotions.isEmpty) {
+    if (_days.isEmpty) {
       return const Center(child: Text("최근 일기가 없어요."));
     }
 
-    return Padding(
-      padding: const EdgeInsets.all(16.0),
-      child: LineChart(
-        LineChartData(
-          minY: 0,
-          maxY: 4,
-          titlesData: FlTitlesData(
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                getTitlesWidget: (value, meta) {
-                  if (valueToEmotion.containsKey(value)) {
-                    return Text(valueToEmotion[value]!,
-                        style: const TextStyle(fontSize: 12));
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                interval: 1,
-                getTitlesWidget: (value, meta) {
-                  int idx = value.toInt();
-                  if (idx < 0 || idx >= days.length) return const SizedBox();
-                  return Text(
-                    days[idx].substring(5), // 월-일만 표시
-                    style: const TextStyle(fontSize: 11),
-                  );
-                },
-              ),
+    return LineChart(
+      LineChartData(
+        minY: 0,
+        maxY: 5,
+        gridData: FlGridData(show: true, drawVerticalLine: true),
+        borderData: FlBorderData(show: true),
+        titlesData: FlTitlesData(
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              getTitlesWidget: (value, meta) {
+                int index = value.toInt();
+                if (index < 0 || index >= _days.length) return Container();
+                return Text(
+                  _days[index].substring(5), // MM-DD만 표시
+                  style: const TextStyle(fontSize: 10),
+                );
+              },
             ),
           ),
-          lineBarsData: [
-            LineChartBarData(
-              spots: List.generate(
-                emotions.length,
-                    (i) => FlSpot(i.toDouble(), emotionToValue[emotions[i]]!),
-              ),
-              isCurved: true,
-              barWidth: 3,
-              color: Colors.blueAccent,
-              dotData: const FlDotData(show: true),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              getTitlesWidget: (value, meta) {
+                switch (value.toInt()) {
+                  case 1:
+                    return const Text("슬픔");
+                  case 2:
+                    return const Text("분노");
+                  case 3:
+                    return const Text("불안");
+                  case 4:
+                    return const Text("중립");
+                  case 5:
+                    return const Text("기쁨");
+                }
+                return const Text("");
+              },
             ),
-          ],
+          ),
+          rightTitles: AxisTitles(),
+          topTitles: AxisTitles(),
         ),
+        lineBarsData: [
+          LineChartBarData(
+            spots: List.generate(_days.length, (i) {
+              double v = emotionToValue(_emotions[i]);
+              return FlSpot(i.toDouble(), v);
+            }),
+            isCurved: true,
+            barWidth: 3,
+            color: Colors.deepPurple,
+            dotData: FlDotData(show: true),
+            belowBarData: BarAreaData(show: true, color: Colors.purple.withOpacity(0.2)),
+          ),
+        ],
       ),
     );
   }
