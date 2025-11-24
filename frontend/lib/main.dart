@@ -615,6 +615,7 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
     );
   }
 
+
   void _analyzeEmotion() async {
     if (_controller.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -626,72 +627,37 @@ class _DiaryWriteScreenState extends State<DiaryWriteScreen> {
     setState(() => _isAnalyzing = true);
 
     try {
-      print('📝 일기 저장 및 감정 분석 시작...');
-
-      final currentUser = AuthService.currentUser;
-      if (currentUser == null) {
-        throw Exception('로그인이 필요합니다');
-      }
-
-      // 1. 일기 저장 (실제 API 호출)
       final diaryContent = _controller.text.trim();
-      final saveSuccess = await DiaryService.createDiary(
+
+      // 🔥 단일 API로 저장 + 분석 한번에 처리
+      final result = await DiaryService.analyzeAndSaveDiary(
         content: diaryContent,
-        emotion: 'analyzing', title: '', // 분석 중 상태
+        title: "",
       );
-
-      if (!saveSuccess) {
-        throw Exception('일기 저장에 실패했습니다');
-      }
-
-      // 2. 감정 분석 요청 (실제 API 호출)
-      final analysisResult = await DiaryService.analyzeEmotion(diaryContent);
-
-      print('✅ 일기 저장 및 분석 완료');
 
       setState(() => _isAnalyzing = false);
 
-      // 분석 결과 화면으로 이동 (결과 데이터 전달)
+      // 결과 화면 이동
       Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => AnalysisScreen(
-            analysisResult: analysisResult,
+            analysisResult: result,
             diaryContent: diaryContent,
           ),
         ),
       );
 
-      // 일기 작성 완료 후 홈 화면 새로고침을 위한 이벤트
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('일기가 성공적으로 저장되었습니다!'),
-          backgroundColor: Colors.green,
-        ),
-      );
-
-      // 성공 시 홈 화면으로 돌아가면서 새로고침 신호 전달
+      // 홈으로 돌아가며 새로고침
       Navigator.of(context).pop(true);
 
     } catch (e) {
-      print('❌ 일기 저장/분석 에러: $e');
-
       setState(() => _isAnalyzing = false);
-
-      // 백엔드에서 보낸 에러 메시지 그대로 보여주기
-      final message = e.toString()
-          .replaceAll("Exception:", "")
-          .replaceAll("Unhandled Exception:", "")
-          .trim();
-
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text("에러 발생: ${e.toString()}")),
       );
     }
-    }
+  }
 
   @override
   void dispose() {

@@ -37,27 +37,51 @@ EMOTION_TEXT = {
 class EmotionAnalyze(BaseModel):
     content: str
 
-@router.post("/analyze")
-def analyze_emotion(req: EmotionAnalyze):
-    text = req.content
+@router.post("/analyze_and_save")
+def analyze_and_save(req: DiaryCreateRequest, db: Session = Depends(get_db)):
+    content = req.content
+    title = req.title or ""
 
-    # 🔥 데모용 간단한 감정 키워드 매칭 시스템
-    text_lower = text.lower()
+    # 1️⃣ 일기 먼저 저장 (초기 emotion = "분석 중")
+    diary = Diary(
+        content=content,
+        title=title,
+        primary_emotion="분석 중",
+        score=0.0,
+        created_at=datetime.utcnow()
+    )
+    db.add(diary)
+    db.commit()
+    db.refresh(diary)
 
-    if any(keyword in text for keyword in ["슬프", "우울", "눈물", "힘들"]):
-        return {"primary_emotion": "슬픔", "score": 0.92}
+    # 2️⃣ 감정 분석 (데모 버전 키워드 매칭)
+    text = content.lower()
 
-    if any(keyword in text for keyword in ["기쁘", "행복", "좋았", "웃음", "설렘"]):
-        return {"primary_emotion": "기쁨", "score": 0.88}
+    if any(k in content for k in ["슬프", "우울", "눈물", "힘들"]):
+        emotion, score = "슬픔", 0.92
+    elif any(k in content for k in ["기쁘", "행복", "좋았", "웃음", "설렘"]):
+        emotion, score = "기쁨", 0.88
+    elif any(k in content for k in ["화나", "짜증", "빡치", "불만", "열받"]):
+        emotion, score = "분노", 0.90
+    elif any(k in content for k in ["무서", "두렵", "불안", "걱정"]):
+        emotion, score = "불안", 0.85
+    else:
+        emotion, score = "중립", 0.50
 
-    if any(keyword in text for keyword in ["화나", "짜증", "빡치", "불만", "열받"]):
-        return {"primary_emotion": "분노", "score": 0.90}
+    # 3️⃣ DB에 감정 업데이트
+    diary.primary_emotion = emotion
+    diary.score = score
+    db.commit()
+    db.refresh(diary)
 
-    if any(keyword in text for keyword in ["무서", "두렵", "불안", "걱정"]):
-        return {"primary_emotion": "불안", "score": 0.85}
-
-    # 기본
-    return {"primary_emotion": "중립", "score": 0.50}
+    # 4️⃣ Flutter로 반환
+    return {
+        "id": diary.id,
+        "primary_emotion": emotion,
+        "score": score,
+        "content": diary.content,
+        "created_at": diary.created_at,
+    }
 
 @router.get("/stats/weekly")
 def get_weekly_emotion_stats(db: Session = Depends(get_db)):
