@@ -7,6 +7,8 @@ import json
 from database import get_db
 from sqlalchemy import func
 from datetime import date, timedelta
+from sqlalchemy.orm import Session
+
 
 from models import Diary
 
