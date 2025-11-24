@@ -92,7 +92,7 @@ class _AuthWrapperState extends State<AuthWrapper> with TickerProviderStateMixin
                     
                     // 로딩 텍스트
                     const Text(
-                      '감정 다이어리를\\n시작하는 중...',
+                      'Emotion Compass\n오늘의 마음, 어디쯤에 있을까요?',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 18,
