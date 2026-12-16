@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends
+import re
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 import os
 from sqlalchemy.orm import Session
-from sqlalchemy import func
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 from database import get_db
 from models import Diary
@@ -14,6 +14,35 @@ router = APIRouter(prefix="/emotion")
 # ----------------------------
 # Request 모델
 # ----------------------------
+def validate_content(content: str) -> str:
+    clean = content.strip()
+    if len(clean) < 3:
+        raise HTTPException(
+            status_code=400,
+            detail="내용이 너무 짧습니다. 최소 3글자 이상 작성해주세요."
+        )
+
+    if clean.isdigit():
+        raise HTTPException(
+            status_code=400,
+            detail="숫자만 입력된 경우 감정 분석이 불가능합니다. 문장을 작성해주세요."
+        )
+
+    if re.fullmatch(r"[^A-Za-z가-힣0-9]+", clean):
+        raise HTTPException(
+            status_code=400,
+            detail="특수문자만 포함된 내용은 감정 분석이 어렵습니다. 문장을 작성해주세요."
+        )
+
+    if re.fullmatch(r"(.)\1{3,}", clean):
+        raise HTTPException(
+            status_code=400,
+            detail="동일 문자가 반복된 입력은 감정 분석이 어렵습니다. 문장을 작성해주세요."
+        )
+
+    return clean
+
+
 class DiaryCreateRequest(BaseModel):
     user_id: int
     title: str | None = None
@@ -41,28 +70,16 @@ def simple_emotion_analysis(text: str):
 # ----------------------------
 @router.post("/analyze_and_save")
 def analyze_and_save(req: DiaryCreateRequest, db: Session = Depends(get_db)):
-    content = req.content
-    title = req.title or ""
-
-    # 1) 일기 저장 (초기 상태)
+    content = validate_content(req.content)
+    emotion, score = simple_emotion_analysis(content)
     diary = Diary(
         user_id=req.user_id,
         content=content,
-        title=title,
-        primary_emotion="분석 중",
-        score=0.0,
-        created_at=datetime.utcnow()
+        title=req.title or "",
+        primary_emotion=emotion,
+        score=score,
     )
     db.add(diary)
-    db.commit()
-    db.refresh(diary)
-
-    # 2) 감정 분석
-    emotion, score = simple_emotion_analysis(content)
-
-    # 3) 결과 업데이트
-    diary.primary_emotion = emotion
-    diary.score = score
     db.commit()
     db.refresh(diary)
 
@@ -80,8 +97,8 @@ def analyze_and_save(req: DiaryCreateRequest, db: Session = Depends(get_db)):
 # ----------------------------
 @router.get("/stats/weekly")
 def get_weekly_emotion_stats(user_id: int, db: Session = Depends(get_db)):
- 
-    today = date.today()
+
+    today = datetime.utcnow().date()
     start = today - timedelta(days=6)  # 6일 전 ~ 오늘까지 = 7일
 
     # 해당 유저의 최근 7일 일기들만 조회
@@ -89,9 +106,10 @@ def get_weekly_emotion_stats(user_id: int, db: Session = Depends(get_db)):
         db.query(Diary)
         .filter(
             Diary.user_id == user_id,
-            func.date(Diary.created_at) >= start
+            Diary.created_at >= datetime.combine(start, datetime.min.time()),
+            Diary.created_at < datetime.combine(today + timedelta(days=1), datetime.min.time()),
         )
-        .order_by(Diary.created_at.asc())
+        .order_by(Diary.created_at.asc(), Diary.id.asc())
         .all()
     )
 

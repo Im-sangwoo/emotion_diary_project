@@ -14,7 +14,7 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
   bool _loading = true;
   List<String> _days = [];
   List<String> _emotions = [];
-  List<double> _scores = [];
+  bool _failed = false;
 
   @override
   void initState() {
@@ -24,42 +24,32 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
 
   Future<void> _loadWeeklyData() async {
     final userId = AuthService.currentUserId;
-    if (userId == null) return;
-
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
     try {
+      if (userId == null) throw StateError('로그인이 필요합니다.');
       final data = await DiaryService.getWeeklyEmotion(userId);
-
-      if (!mounted) return;   // ← 추가
-
+      final days = List<String>.from(data['days'] as List);
+      final emotions = List<String>.from(data['emotions'] as List);
+      if (days.length != emotions.length) {
+        throw const FormatException('주간 기록 형식 오류');
+      }
+      if (!mounted) return;
       setState(() {
-        _days = (data["days"] as List?)?.cast<String>() ?? [];
-        _emotions = (data["emotions"] as List?)?.cast<String>() ?? [];
-
-        final rawScores = data["scores"];
-
-        if (rawScores is List) {
-          _scores = rawScores
-              .map((e) {
-            if (e == null) return 0.0;
-            if (e is num) return e.toDouble();
-            return 0.0;
-          })
-              .toList();
-        } else {
-          _scores = <double>[];
-        }
-
+        _days = days;
+        _emotions = emotions;
         _loading = false;
       });
-
-    } catch (e) {
-      if (!mounted) return;   // ← 추가
-
-      print("❌ 주간 감정 로드 실패: $e");
-      setState(() => _loading = false);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+      });
     }
   }
-
 
   double emotionToValue(String emotion) {
     switch (emotion) {
@@ -84,6 +74,15 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    if (_failed) {
+      return Center(
+        child: TextButton(
+          onPressed: _loadWeeklyData,
+          child: const Text('주간 기록을 불러오지 못했어요. 다시 시도'),
+        ),
+      );
+    }
+
     if (_days.isEmpty) {
       return const Center(child: Text("최근 일기가 없어요."));
     }
@@ -99,17 +98,22 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
             sideTitles: SideTitles(
               showTitles: true,
               getTitlesWidget: (value, meta) {
+                if (value != value.roundToDouble()) return const SizedBox.shrink();
                 int index = value.toInt();
                 if (index < 0 || index >= _days.length) return Container();
-                return Text(_days[index].substring(5), style: const TextStyle(fontSize: 10));
+                return Text((_days[index].length == 10 ? _days[index].substring(5) : _days[index]), style: const TextStyle(fontSize: 10));
               },
             ),
           ),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
+              interval: 1,
+              reservedSize: 48,
               getTitlesWidget: (value, meta) {
                 switch (value.toInt()) {
+                  case 0:
+                    return const Text("미분석");
                   case 1:
                     return const Text("슬픔");
                   case 2:
@@ -132,9 +136,9 @@ class _WeeklyEmotionChartState extends State<WeeklyEmotionChart> {
           LineChartBarData(
             spots: List.generate(
               _days.length,
-                  (i) => FlSpot(i.toDouble(), _scores.isNotEmpty ? _scores[i] : 0),
+                  (i) => FlSpot(i.toDouble(), emotionToValue(_emotions[i])),
             ),
-            isCurved: true,
+            isCurved: false,
             barWidth: 3,
             color: Colors.deepPurple,
             dotData: FlDotData(show: true),

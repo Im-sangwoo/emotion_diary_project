@@ -19,7 +19,7 @@ class DiaryService {
       );
 
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         return [];
       }
@@ -54,7 +54,7 @@ class DiaryService {
 
       return response.statusCode == 200;
     } catch (e) {
-      throw e;
+      rethrow;
     }
   }
 
@@ -82,12 +82,12 @@ class DiaryService {
       );
 
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        return jsonDecode(utf8.decode(response.bodyBytes));
       } else {
         throw Exception("일기 저장 및 분석 실패: ${response.body}");
       }
     } catch (e) {
-      throw e;
+      rethrow;
     }
   }
 
@@ -108,20 +108,13 @@ class DiaryService {
   }
 
   static Future<Map<String, dynamic>> getWeeklyEmotion(int userId) async {
-    try {
-      final response = await http.get(
-        Uri.parse("$baseUrl/emotion/stats/weekly?user_id=$userId"),
-        headers: await AuthService.getAuthHeaders(),
-      );
-
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
-      }
-      return {};
-    } catch (e) {
-      print("❌ weekly API error: $e");
-      return {};
+    final response = await http.get(
+      Uri.parse("$baseUrl/emotion/stats/weekly?user_id=$userId"),
+      headers: await AuthService.getAuthHeaders(),
+    ).timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) {
+      throw Exception('주간 기록 조회 실패 (${response.statusCode})');
     }
+    return jsonDecode(utf8.decode(response.bodyBytes));
   }
-
 }
