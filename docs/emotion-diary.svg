@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="감정 다이어리">
+<rect width="1200" height="360" rx="32" fill="#202745"/>
+<g font-family="Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+<text x="70" y="87" fill="#c8c0ff" font-size="21" letter-spacing="5" font-weight="bold">EMOTION DIARY</text>
+<text x="65" y="192" font-size="76" font-weight="bold" fill="#fffcf1" letter-spacing="-4">감정 다이어리</text>
+<text x="71" y="263" font-size="27" fill="#e4e4fc">하루를 쓰고, 일주일의 마음을 읽어요.</text></g>
+<g transform="rotate(-7 880 180)">
+<rect x="725" y="63" width="323" height="248" rx="23" fill="#9285e8"/>
+<rect x="736" y="51" width="323" height="248" rx="23" fill="#fff9ec"/>
+<path d="M790 51V299" stroke="#ffbaa7" stroke-width="3"/>
+<path d="M736 111H1059M736 158H1059M736 205H1059M736 252H1059" stroke="#d6d9ec" stroke-width="2"/>
+<path d="M719 91h36m-36 53h36m-36 53h36m-36 53h36" stroke="#aca2fa" stroke-linecap="round" stroke-width="13"/>
+<path d="M816 227Q857 127 903 174T1007 114" stroke="#6659c4" stroke-width="9" fill="none" stroke-linecap="round"/>
+<g fill="#6659c4"><circle cx="816" cy="227" r="11"/><circle cx="903" cy="174" r="11"/></g></g>
+<circle cx="1028" cy="108" r="77" fill="#ffce69"/>
+<path d="M1002 94v10m48-10v10m-49 20q25 30 51 0" fill="none" stroke="#352842" stroke-width="8" stroke-linecap="round"/>
+<path fill="#ffaea2" d="M656 77q4 28 32 32-28 4-32 32-4-28-32-32 28-4 32-32M1114 213q4 23 27 27-23 4-27 27-4-23-27-27 23-4 27-27"/>
+</svg>
